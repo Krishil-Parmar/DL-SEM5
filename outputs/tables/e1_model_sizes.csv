@@ -1,0 +1,3 @@
+model,input,trainable parameters,output,architecture
+M1 Dense (MLP),"64x64 px (4,096 features)",2231813,5 logits (one per pathology),"Flatten, then 512 and 256 units, each with BatchNorm, ReLU and Dropout, then 5 outputs"
+M2 CNN (cnn4),"128x128 px (16,384 features)",1173925,5 logits (one per pathology),"4 blocks of 2 x (3x3 conv, BatchNorm, ReLU) + max-pool, widths 32-64-128-256, global average pool, Dropout, 5 outputs"
