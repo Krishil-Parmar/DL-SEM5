@@ -1,0 +1,6 @@
+split,images,patients,studies,age_mean,female_frac,ap_frac,Atelectasis_pos,Atelectasis_uncertain,Cardiomegaly_pos,Cardiomegaly_uncertain,Consolidation_pos,Consolidation_uncertain,Edema_pos,Edema_uncertain,Pleural Effusion_pos,Pleural Effusion_uncertain
+train,22000,7398,21574,60.8,0.41,0.837,0.1547,0.1558,0.1205,0.0356,0.0653,0.1245,0.2507,0.0581,0.4139,0.0513
+val_open,2502,887,2452,61.4,0.41,0.838,0.1555,0.1547,0.1307,0.036,0.0631,0.1255,0.255,0.0635,0.3973,0.0396
+val_guarded,2500,771,2465,59.1,0.398,0.844,0.144,0.1636,0.1096,0.0388,0.0796,0.1376,0.27,0.0612,0.4332,0.0524
+audit,5001,1708,4911,60.6,0.386,0.848,0.1594,0.155,0.1138,0.038,0.0726,0.1298,0.2619,0.0622,0.4123,0.0518
+official_valid,202,200,200,60.8,0.465,0.837,0.3713,0.0,0.3267,0.0,0.1584,0.0,0.2079,0.0,0.3168,0.0

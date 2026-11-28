@@ -1,0 +1,9 @@
+key,value
+images_checked,32205.0
+candidate_pairs,19041.0
+confirmed_pairs,5.0
+confirmed_same_patient,5.0
+confirmed_cross_patient_same_split,0.0
+confirmed_cross_split,0.0
+max_hamming,6.0
+max_mad,4.0

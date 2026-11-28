@@ -1,0 +1,14 @@
+key,value
+train_rows,223414
+train_frontal,191027
+train_lateral,32387
+train_patients,64540
+train_studies,187641
+train_frontal_patients,64534
+valid_rows,234
+valid_frontal,202
+valid_patients,200
+valid_studies,200
+valid_train_patient_overlap,0
+subset_images,32003
+manifest_sha256,b6a8b08df5137f825301755e2aa782aef2e7bc0af0fd1ec4513045958445ace4
