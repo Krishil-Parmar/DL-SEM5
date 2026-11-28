@@ -1,0 +1,18 @@
+# Core (Colab/Kaggle already ship torch + torchvision; install the rest)
+torch>=2.2
+torchvision>=0.17
+numpy
+pandas
+pyarrow            # parquet manifests
+scikit-learn       # AUROC, metrics
+scipy              # Wilcoxon signed-rank test
+matplotlib
+pillow
+imagehash          # duplicate check across splits
+tqdm
+jupyter
+
+# Tuners
+optuna             # conventional baselines: random search (C1) + TPE / Bayesian optimisation (C2)
+anthropic          # LLM tuner arms (A0-A4); all calls go through src/budget.CostTracker (US$30 cap)
+python-dotenv

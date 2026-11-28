@@ -1,0 +1,28 @@
+# --- Data: CheXpert licence forbids redistribution. Never commit data. ---
+data/**/*
+!data/**/
+!data/README.md
+!data/**/.gitkeep
+
+# Model checkpoints (large) and sealed audit/test predictions (must not be peeked at before docs/07 freeze)
+outputs/checkpoints/**
+!outputs/checkpoints/.gitkeep
+outputs/tuning/**/sealed/
+# Tuning diaries, trial histories and outputs/logs/api_costs.csv contain only metrics -> DO commit them
+
+# Secrets
+.env
+*.key
+
+# Python / Jupyter
+__pycache__/
+*.py[cod]
+.ipynb_checkpoints/
+notebooks/scratch/
+.venv/
+venv/
+
+# OS / editors
+.DS_Store
+.idea/
+.vscode/
