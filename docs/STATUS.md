@@ -26,11 +26,18 @@ _Last updated: 2026-11-28 — repo re-planned around the LLM-as-tuner idea_
 ## Open questions
 | Question | Answer |
 |---|---|
-| Submission / presentation deadline? | _unknown — fill in_ |
-| Team members & who owns what? | _unknown_ |
-| Instructor: LLM-as-tuner OK? pretrained reference OK? pixels = features? Q&A inside 15 min? | _not asked yet_ |
-| Whose Anthropic account / key? | _not decided_ |
-| Whose GPUs (Kaggle/Colab accounts) run the ~13+ GPU-hours? | _not decided_ |
+| Submission / presentation deadline? | **2026-11-30** (presentation) |
+| Team members & who owns what? | Groups of 3–4 (instructor rule). In practice the project lead (Aarav) does all the work |
+| Instructor: LLM-as-tuner OK? pretrained reference OK? pixels = features? Q&A inside 15 min? | Asked by the team; treated as resolved. Don't re-raise |
+| Whose Anthropic account / key? | Project lead's. Needs a Console API key with prepaid credits (a Claude subscription doesn't cover API calls) |
+| Whose GPUs run the GPU-hours? | Project lead's Colab Pro (A100), per D18 |
+| Data source | Kaggle mirror `ashery/chexpert` (D17). The AIMI page has only the 471 GB full-resolution zip |
 
 ## Log (newest first)
+- **2026-11-28 (evening)** — Phase 0 access work.
+  - The AIMI CheXpert page has only the full-resolution `CheXpert-v1.0.zip` (471.12 GB) plus the cheXbert/visualCheXbert CSVs. CheXpert-v1.0-small isn't offered there, so that Day-1 checklist item turned out false.
+  - The project lead chose the Kaggle mirror `ashery/chexpert` (D17).
+  - Compute is Colab Pro A100, with data prep on the M3 Mac (D18).
+  - Presentation is on 2026-11-30, with the project lead working alone, so scope must be cut.
+  - Blocker: the dataset isn't downloaded yet, and there's no API key yet.
 - **2026-11-28** — Direction reset by project lead: LLM tunes the CNN (not labels). $30 AI cap; subset allowed. Repo rewritten; design reviewed by Codex → fixed training settings, 6 paired runs, one primary comparison (Opus tuner vs TPE), audit firewall + pre-registration, prior-only control. Earlier labelling/MRI work archived as appendix in docs/03.

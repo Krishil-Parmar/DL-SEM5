@@ -50,6 +50,22 @@ The story is: "conventional DL project → LLMs are cheap now → we used an LLM
 
 **Blanks are filled only from `outputs/tables/headline.csv`.** Pre-written honest wording covers better, similar and worse results.
 
+### D17 · 2026-11-28 · Accepted — Data source: Kaggle mirror of CheXpert-v1.0-small
+The Stanford AIMI page now offers only the full-resolution `CheXpert-v1.0.zip` (471 GB), plus `README.md`, `train_cheXbert.csv` and `train_visualCheXbert.csv`. It has no small version. We therefore use the Kaggle mirror `ashery/chexpert`: the same CheXpert-v1.0-small (~11 GB), with the same file layout, `train.csv` and `valid.csv`.
+
+Caveat: Kaggle labels the mirror "CC0", but the uploader can't relicense Stanford's data, and the Stanford Research Use Agreement still applies. Conditions:
+- the project lead is registered on AIMI;
+- we never redistribute images or labels;
+- we cite Irvin et al. 2019.
+
+The project lead approved this. The official test images aren't in the mirror (see D18).
+
+### D18 · 2026-11-28 · Accepted — Compute: Colab Pro (A100) for training; M3 Mac for data prep
+- The project lead has Colab Pro with A100 GPUs, which replaces the Kaggle/Colab free-tier plan.
+- CPU-bound work runs on the local Mac (Apple M3, 16 GB): building the subset, image caches, duplicate check and EDA.
+- GPU work runs on Colab and reads the memmaps from Drive.
+- Presentation date: **2026-11-30**. The project lead is doing the work alone, so scope will be cut to fit (see STATUS).
+
 ### D7 · 2026-11-28 · Accepted — Model design progression: Dense → CNN (→ DenseNet-121 reference)
 This covers the course content and gives criterion 2 a design story. E1 picks the architecture that E2 then tunes.
 
