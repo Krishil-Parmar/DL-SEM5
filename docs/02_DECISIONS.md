@@ -66,6 +66,25 @@ The project lead approved this. The official test images aren't in the mirror (s
 - GPU work runs on Colab and reads the memmaps from Drive.
 - Presentation date: **2026-11-30**. The project lead is doing the work alone, so scope will be cut to fit (see STATUS).
 
+### D19 · 2026-11-28 · Pending (proposed by the agent; the team to confirm) — Scope for a 2-day deadline
+**Kept:**
+- E1 (MLP vs CNN);
+- the core comparison C1 random vs C2 TPE vs A2 Opus, with 6 paired runs each on the A100;
+- the audit firewall and pre-registration (docs/07 frozen before any audit number is seen).
+
+**Clinical confirmation set:** the official test images aren't in the Kaggle mirror (D17). The **official CheXpert validation set** replaces them: 202 frontal images from 200 patients, with radiologist-consensus labels and patients disjoint from train. It is a split in the manifest (`official_valid`) and its predictions are sealed like the audit split's.
+
+**Cut to future work:**
+- exploratory arms A0, A1, A3, A4;
+- the pretrained DenseNet-121 reference (M3);
+- fresh-seed retrains of the selected configs.
+
+**Pilots and roles:**
+- The Apple-M3 pilot runs (tag `pilot_m3`) only check that the pipeline works. All reported numbers come from the A100.
+- The LLM arm (A2) is run by a teammate. The project lead's part stops before the Claude API step.
+
+**Reopen if:** the team wants any cut item and the time allows it. Each one is additive and needs no protocol change, except that adding arms after the freeze needs a docs/07 amendment.
+
 ### D7 · 2026-11-28 · Accepted — Model design progression: Dense → CNN (→ DenseNet-121 reference)
 This covers the course content and gives criterion 2 a design story. E1 picks the architecture that E2 then tunes.
 

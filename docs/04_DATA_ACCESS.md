@@ -22,12 +22,12 @@ We use a patient-level subset of **CheXpert** (D14). No reports are needed, and 
 
 ## Day-1 verification checklist (log results in docs/STATUS.md)
 
-- [ ] CheXpert-v1.0-small downloads from AIMI. Record the actual size. Check that `train.csv` has the columns `Path, Sex, Age, Frontal/Lateral, AP/PA` plus the 14 observations.
-- [ ] Count train frontal images, patients and studies.
-- [ ] Get the test `groundtruth.csv` and test images. Record their columns and counts: 500 studies and 668 images expected.
-- [ ] Patient IDs parse from `Path` (`train/patientXXXXX/studyY/...`).
-- [ ] **Duplicate check across splits:** use a perceptual hash (e.g. `imagehash`) on the 128 px cache. Record any near-duplicates that cross the patient split, and handle them before freezing.
-- [ ] **Pilot timing:** one epoch of `cnn4` at 128 px on 22k images on the team's GPU. If it takes more than about 60 s, see docs/01 §8.
+- [x] ~~CheXpert-v1.0-small downloads from AIMI.~~ **False on 2026-11-28**: AIMI now offers only the 471 GB full-resolution zip. We use the Kaggle mirror (D17), 11.5 GB. Record the actual size. Check that `train.csv` has the columns `Path, Sex, Age, Frontal/Lateral, AP/PA` plus the 14 observations.
+- [x] Count train frontal images, patients and studies. Result: 223,414 rows, 191,027 frontal, 64,540 patients, 187,641 studies (`outputs/tables/data_verification.csv`).
+- [x] ~~Get the test `groundtruth.csv` and test images.~~ The test images aren't in the mirror, so the official **validation** set is used instead (202 frontal images, D19). Record their columns and counts: 500 studies and 668 images expected.
+- [x] Patient IDs parse from `Path` (`train/patientXXXXX/studyY/...`).
+- [x] **Duplicate check across splits:** 0 cross-split duplicates and 5 same-patient pairs (`outputs/tables/duplicate_summary.csv`). use a perceptual hash (e.g. `imagehash`) on the 128 px cache. Record any near-duplicates that cross the patient split, and handle them before freezing.
+- [x] **Pilot timing:** M3 at 82.7 s train + 8.3 s eval per epoch; the A100 is measured in `scripts/colab_runner.ipynb`. one epoch of `cnn4` at 128 px on 22k images on the team's GPU. If it takes more than about 60 s, see docs/01 §8.
 
 ## Subset construction (Phase 1; `scripts/build_subset.py`)
 
