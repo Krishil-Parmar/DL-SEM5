@@ -37,12 +37,13 @@ Work is on branch **`phase1-2-conventional`**. It is local only, because pushing
 
 ## In progress (overnight 2026-11-28)
 - **M3 pilot** (`outputs/logs/pilot_m3.log`, results under the `pilot_m3` tag): E1 (MLP vs CNN), then C1 run 0, then C2 run 0. This is the Phase 2 gate, "each tuner runs once successfully". Pilot numbers are **not** the reported results; the A100 runs replace them.
-- Colab launcher `scripts/colab_runner.ipynb` and notebook §5–6 (E1 results, validation-only tuning progress)
+- [x] Colab launcher `scripts/colab_runner.ipynb` (built and smoke-tested locally on CPU; not yet run on CUDA) and notebook §4–6. Code and data are already pushed to Drive (`My Drive/DL-SEM5/repo`, `.../data`).
+- E1 pilot (M3): **CNN 0.748 vs MLP 0.696** pooled-val mean AUROC after 6 epochs, which supports tuning the CNN. The A100 rerun gives the reported numbers.
 
 ## Next actions (in order)
 | # | Who | Task |
 |---|---|---|
-| 1 | **Human** | On the Mac: `scripts/sync_drive.sh push`. Then on Colab (account with AI Pro), open `My Drive/DL-SEM5/repo/scripts/colab_runner.ipynb`, choose an A100 runtime and click **Run all**. It times an epoch, runs E1 and then C1 + C2 × 6 paired runs, about 1–2 h. If it disconnects, rerun; it resumes. |
+| 1 | **Human** | (Code is already on Drive; rerun `scripts/sync_drive.sh push` only if code changed.) On Colab (account with AI Pro), open `My Drive/DL-SEM5/repo/scripts/colab_runner.ipynb`, choose an A100 runtime and click **Run all**. It times an epoch, runs E1 and then C1 + C2 × 6 paired runs, about 1–2 h. If it disconnects, rerun; it resumes. |
 | 2 | **Human** | Afterwards on the Mac: `scripts/sync_drive.sh pull`, then re-execute `notebooks/main.ipynb` |
 | 3 | **Human** | Fix repo access: Krishil adds `saxenaaarav3103` as a collaborator, then `git push -u origin phase1-2-conventional` |
 | 4 | Teammate | **LLM arm (A2):** API key in `.env`, prompt + `LLMTuner` in `src/tuners.py` (docs/05), ≤ $1 pilot, **freeze docs/07**, then 6 runs |
