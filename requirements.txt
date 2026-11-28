@@ -16,3 +16,4 @@ jupyter
 optuna             # conventional baselines: random search (C1) + TPE / Bayesian optimisation (C2)
 anthropic          # LLM tuner arms (A0-A4); all calls go through src/budget.CostTracker (US$30 cap)
 python-dotenv
+nbstripout        # strips notebook outputs on commit (CheXpert images must not reach git)

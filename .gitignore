@@ -26,3 +26,8 @@ venv/
 .DS_Store
 .idea/
 .vscode/
+
+# Figures that show actual CheXpert images (licence: no redistribution). Kept locally for the slides, never in git.
+# Notebook outputs (which embed these) are stripped on commit by the nbstripout filter (.gitattributes).
+outputs/figures/eda_examples.png
+outputs/figures/eda_pixel_quality.png

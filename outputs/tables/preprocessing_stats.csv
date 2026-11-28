@@ -1,0 +1,5 @@
+setting,value
+image_size_px,128.0
+channels,1.0
+train_mean_0_1,0.5064
+train_std_0_1,0.2868

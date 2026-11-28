@@ -1,0 +1,6 @@
+stage,image pairs
+1. candidates (perceptual hash),19041
+2. confirmed (pixel difference),5
+   of which same patient,5
+"   of which different patients, same split",0
+   of which crossing a split,0
