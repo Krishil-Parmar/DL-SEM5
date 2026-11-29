@@ -8,6 +8,12 @@ Format: `D<n> · date · status (Accepted / Pending / Superseded by Dx)`.
 
 ## Current decisions (read these)
 
+### D24 · 2026-11-29 · Accepted — The official LLM runs use the Anthropic API, run by Aarav (docs/07 amendment 2)
+- Aarav has Claude API access and the Colab Pro and Drive setup.
+- The model stays the same: Claude Sonnet 4.6, now as `claude-sonnet-4-6` with `LLM_PROVIDER=anthropic`, which the frozen code already supports.
+- One provider for all official LLM runs; mixing is not allowed.
+- The handover is in `HANDOVER.md`.
+
 ### D23 · 2026-11-29 · Accepted — Test two more AI-in-training ideas as exploratory arms (docs/07 amendment 1)
 The team asked to test the two most promising "AI helps training" ideas from the research (docs/03 §1–2). Both were pre-registered as an amendment before any audit number existed.
 - **A5 hybrid (LLM warm start + TPE).** The best-evidenced idea: hybrids beat pure LLM tuners in a 300-trial study. The design is a clean ablation of C2: the only change is that TPE's 3 random startup trials become LLM picks.

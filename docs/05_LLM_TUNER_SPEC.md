@@ -12,6 +12,8 @@ Implemented in `src/tuners.py` (`LLMTuner`), `src/llm_client.py` and `prompts/tu
 | Price (assumed) | $3.30 / $16.50 per million tokens. That is first-party $3 / $15 plus about 10% for a Bedrock geo profile. Cache read $0.33, cache write 1.25× input |
 | Settings (frozen) | `thinking={"type": "adaptive"}`, `output_config.effort="medium"`, `max_tokens=6000` (includes thinking). The system prompt is cached (`cache_control`). Structured output uses `OUTPUT_SCHEMA`. No temperature, top_p or top_k |
 
+**Official runs (docs/07 amendment 2, D24):** the **Anthropic API**, `claude-sonnet-4-6` with `LLM_PROVIDER=anthropic` and `ANTHROPIC_API_KEY`. It is the same model with the same settings. Bedrock stays only as an all-or-nothing fallback.
+
 ## Privacy by design
 The LLM **only ever receives hyperparameters and aggregate metrics**: no images, paths, patient IDs, seeds, devices or timings. It also gets nothing from the audit or official_valid splits. A whitelist in `history_for_llm()` enforces this, and the self-test checks it. Bedrock does not store or train on prompts.
 

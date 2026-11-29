@@ -49,3 +49,13 @@ The team asked for these after the freeze. They were added **before any audit nu
 | Tests (exploratory) | A5 vs C2 audit AUROC (does an LLM warm start help Bayesian optimisation?), and A3 vs A2 audit AUROC (does in-run coaching help?). Both use the runs the two arms share: exact Wilcoxon plus a bootstrap CI, **Holm-corrected together with the 3 secondary tests (5 tests)**. They are reported as exploratory and **cannot change the headline wording**, which follows the primary A2 − C2 test only |
 | Budget | Inside the same US$15 cap. Expected extra spend is about $3 (measured: about $0.016 per tuner call and $0.0035 per coach call) |
 
+### Amendment 2 · 2026-11-29 21:24 AEDT · LLM provider for the official runs
+The official LLM-arm runs (A2, A5 and A3) will be run by the project lead (Aarav). He has **Anthropic API** access but no credentials for the VELM AWS account.
+
+| Item | Value |
+|---|---|
+| Provider | **Anthropic first-party API**, model `claude-sonnet-4-6`, set with `LLM_PROVIDER=anthropic`. This is the same Claude Sonnet 4.6 model as `au.anthropic.claude-sonnet-4-6` on Bedrock. The frozen code `b569b77` and the amendment-1 code `af6a01c` already support it, so **no code changes** |
+| Unchanged | Settings (adaptive thinking; effort medium for the tuner and low for the coach; max_tokens), prompts and their sha256, schemas, selection rule, primary and secondary tests, L4 hardware, seeds |
+| One provider only | Every official run of every LLM arm uses the same provider. If the Anthropic API cannot be used, Bedrock (VELM) may be used instead, but then for **all** official LLM runs. Each proposal file records its `model` id, so this can be checked |
+| Budget | Same US$15 cap. First-party price is $3 / $15 per million tokens, below the Bedrock assumption. The smoke tests and pilot so far ran on Bedrock and are not reported |
+

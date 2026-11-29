@@ -1,6 +1,6 @@
 # STATUS — read me first, update me last
 
-_Last updated: 2026-11-29 21:15: protocol frozen (docs/07) plus **amendment 1** (two exploratory arms). Next: official runs on a Colab L4_
+_Last updated: 2026-11-29 21:35: handed over to Aarav (**see `HANDOVER.md`**). Protocol frozen plus amendments 1–2. Next: official LLM runs on a Colab L4 with Aarav's Anthropic API key_
 
 ## Current phase: **Phase 3: LLM tuner arm (A2). Code frozen at `b569b77`; official runs not started.**
 Phase 3 work is on branch **`phase3-llm-tuner`** (branched from `phase1-2-conventional`). Don't touch `main`.
@@ -70,7 +70,7 @@ Phase 3 work is on branch **`phase3-llm-tuner`** (branched from `phase1-2-conven
 ## Next actions (in order)
 | # | Who | Task |
 |---|---|---|
-| 1 | **Human (LLM-arm teammate)** | **Official A2 runs on a Colab L4** (about 1.5 h). Steps:<br>(a) The `DL-SEM5` Drive folder is shared with you, and you've added it as a shortcut in My Drive. Or run from Aarav's account.<br>(b) Open `https://colab.research.google.com/github/Krishil-Parmar/DL-SEM5/blob/phase3-llm-tuner/scripts/colab_runner.ipynb`.<br>(c) Runtime → Change runtime type → **L4**.<br>(d) On the Mac, run `aws sts get-session-token --profile VELM --duration-seconds 43200`. Paste the three values into Colab Secrets as `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY` and `AWS_SESSION_TOKEN`, with notebook access ON.<br>(e) Runtime → Run all. The launcher queues **all 6 A2 runs first** (frozen code `b569b77`), then the A5 and A3 runs (amendment code `af6a01c`), 3 at a time. That's about 18 runs × 40 min / 3, roughly **4 h** on one L4. A rerun after a disconnect resumes and replays saved proposals and coach decisions. If time runs short, unseal once A2 is complete; each exploratory arm needs at least 3 complete runs to be analysed. |
+| 1 | **Aarav** (see `HANDOVER.md` §3–4) | **Official LLM runs on a Colab L4 with the Anthropic API** (`LLM_PROVIDER=anthropic`, amendment 2). The older Bedrock steps below are a fallback only:<br>(a) The `DL-SEM5` Drive folder is shared with you, and you've added it as a shortcut in My Drive. Or run from Aarav's account.<br>(b) Open `https://colab.research.google.com/github/Krishil-Parmar/DL-SEM5/blob/phase3-llm-tuner/scripts/colab_runner.ipynb`.<br>(c) Runtime → Change runtime type → **L4**.<br>(d) On the Mac, run `aws sts get-session-token --profile VELM --duration-seconds 43200`. Paste the three values into Colab Secrets as `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY` and `AWS_SESSION_TOKEN`, with notebook access ON.<br>(e) Runtime → Run all. The launcher queues **all 6 A2 runs first** (frozen code `b569b77`), then the A5 and A3 runs (amendment code `af6a01c`), 3 at a time. That's about 18 runs × 40 min / 3, roughly **4 h** on one L4. A rerun after a disconnect resumes and replays saved proposals and coach decisions. If time runs short, unseal once A2 is complete; each exploratory arm needs at least 3 complete runs to be analysed. |
 | 2 | Human | When section 6 of the launcher shows **6/6 A2 runs complete**, plus as many A5 and A3 runs as time allows, set `UNSEAL_NOW = True` in section 8 and run it **once**. It writes `headline.csv`, `e2_*.csv` and `e2_*.png` to Drive |
 | 3 | Agent | Bring Drive `repo/outputs` into the repo (sync or download), re-run `notebooks/main.ipynb` (§7–12 load the results), fill in the slide numbers from the notebook, tick "unsealed" in docs/07, then update STATUS |
 | 4 | Human | Open a PR `phase3-llm-tuner` → `main` when the team is ready |
@@ -89,6 +89,11 @@ Phase 3 work is on branch **`phase3-llm-tuner`** (branched from `phase1-2-conven
 - None. (Push access was granted on 2026-11-29 and the branch is pushed.)
 
 ## Log (newest first)
+- **2026-11-29 (21:35)**: Handover to Aarav, who has Claude API access.
+  - Amendment 2 / D24: the official LLM runs use the Anthropic API (`claude-sonnet-4-6`, the same model as on Bedrock), with one provider for all runs.
+  - The launcher got a provider switch (`LLM_PROVIDER`) with Colab Secrets or hidden-prompt keys.
+  - Wrote `HANDOVER.md`.
+  - A VELM EC2 L4 quota request (8 vCPU, on-demand and spot) was filed and is pending; it isn't needed if Colab works.
 - **2026-11-29 (21:30)**: Official runs will go through the **VS Code Colab extension** (`google.colab` 0.9.7).
   - The team confirmed the **L4** GPU, as frozen.
   - Launcher change: the extension has no Colab Secrets, so AWS keys come from hidden `getpass` prompts (`USE_COLAB_SECRETS = False`).

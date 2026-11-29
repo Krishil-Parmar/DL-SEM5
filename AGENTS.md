@@ -13,6 +13,7 @@ Everything else stays identical: data, model, search space, trials, epochs and s
 Deliverables: **one Jupyter notebook**, plus **a PPT built from it**, presented in **15 minutes**.
 
 ## 2. Read in this order
+0. `HANDOVER.md` (if present): the latest hand-off between people and agents. Start there.
 1. `docs/00_INSTRUCTOR_BRIEF.md`: the grading rules. They are non-negotiable.
 2. `docs/STATUS.md`: current phase, next action, open questions and the log.
 3. `docs/01_PROJECT_PLAN.md`: hypotheses, data splits, experiments, evaluation, phases, budget and fallbacks.
