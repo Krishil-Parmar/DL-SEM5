@@ -1,0 +1,40 @@
+[A2_llm_tuner run0] device=mps epochs=6 limit_train=None resume_from=0 out=/Users/krishilparmar/Developer/SEM5_PROJECTS/DL_GP/outputs/tuning/pilot_a2/A2_llm_tuner/run0
+trial 01/4 seed=1 lr=0.001 weight_decay=0.0001 dropout=0.2 label_smoothing=0 aug_strength=0.5 uncertainty_policy=zeros
+  ep1 loss 0.4438/0.4308 valAUROC 0.6667 (open 0.6679 guarded 0.6641) gapAUROC +0.024 55.3s
+  ep2 loss 0.4109/0.4015 valAUROC 0.7118 (open 0.7073 guarded 0.7137) gapAUROC +0.024 56.1s
+  ep3 loss 0.3952/0.4085 valAUROC 0.7262 (open 0.7234 guarded 0.7268) gapAUROC +0.022 56.9s
+  ep4 loss 0.3860/0.4055 valAUROC 0.7326 (open 0.7317 guarded 0.7318) gapAUROC +0.023 56.4s
+  ep5 loss 0.3767/0.3928 valAUROC 0.7460 (open 0.7451 guarded 0.7448) gapAUROC +0.026 56.3s
+  ep6 loss 0.3707/0.3898 valAUROC 0.7484 (open 0.7482 guarded 0.7468) gapAUROC +0.025 56.0s
+trial 01 done: val_mean_auroc=0.7484 (394s)
+trial 02/4 seed=2 lr=0.003 weight_decay=0.001 dropout=0.25 label_smoothing=0.1 aug_strength=0.5 uncertainty_policy=ignore
+  LLM [llm] diagnosis: Trial 1 shows small train/val gap (underfitting slightly), AUROC still rising at epoch 6, and weak Atelectasis/Consolidation likely hurt by uncertain-label noise treated as negatives.
+  LLM rationale: Higher LR accelerates convergence in 6 epochs; ignoring uncertain labels removes false negatives hurting weak findings; mild label smoothing and weight decay add regularization without over-constraining.
+  ep1 loss 0.5114/0.4371 valAUROC 0.6722 (open 0.6666 guarded 0.6756) gapAUROC +0.020 57.0s
+  ep2 loss 0.4843/0.5318 valAUROC 0.7090 (open 0.7039 guarded 0.7112) gapAUROC +0.019 57.8s
+  ep3 loss 0.4732/0.4131 valAUROC 0.7306 (open 0.7229 guarded 0.7359) gapAUROC +0.021 59.3s
+  ep4 loss 0.4654/0.4103 valAUROC 0.7412 (open 0.7367 guarded 0.7437) gapAUROC +0.024 57.9s
+  ep5 loss 0.4580/0.3945 valAUROC 0.7471 (open 0.7434 guarded 0.7486) gapAUROC +0.027 645.8s
+  ep6 loss 0.4522/0.3980 valAUROC 0.7504 (open 0.7486 guarded 0.7503) gapAUROC +0.028 1377.8s
+trial 02 done: val_mean_auroc=0.7504 (5164s)
+trial 03/4 seed=3 lr=0.005 weight_decay=0.0005 dropout=0.1 label_smoothing=0.05 aug_strength=0.4 uncertainty_policy=ignore
+  LLM [llm] diagnosis: Both trials still improving at epoch 6 with small overfitting gap; model underfits within 6 epochs. Higher LR and lower dropout may extract more signal.
+  LLM rationale: Faster learning rate and reduced dropout let the model converge further in 6 epochs; label smoothing adds mild regularization; ignore policy performed best in trial 2.
+  ep1 loss 0.4798/0.4951 valAUROC 0.6405 (open 0.6403 guarded 0.6391) gapAUROC +0.010 830.4s
+  ep2 loss 0.4565/0.4342 valAUROC 0.7082 (open 0.7017 guarded 0.7125) gapAUROC +0.012 2440.1s
+  ep3 loss 0.4427/0.4222 valAUROC 0.7234 (open 0.7166 guarded 0.7278) gapAUROC +0.027 64.4s
+  ep4 loss 0.4319/0.4072 valAUROC 0.7331 (open 0.7292 guarded 0.7352) gapAUROC +0.026 56.8s
+  ep5 loss 0.4225/0.3931 valAUROC 0.7432 (open 0.7383 guarded 0.7463) gapAUROC +0.029 62.6s
+  ep6 loss 0.4155/0.3895 valAUROC 0.7486 (open 0.7443 guarded 0.7510) gapAUROC +0.030 59.4s
+trial 03 done: val_mean_auroc=0.7486 (9513s)
+trial 04/4 seed=4 lr=0.002 weight_decay=0.001 dropout=0.3 label_smoothing=0.1 aug_strength=0.6 uncertainty_policy=ignore
+  LLM [llm] diagnosis: All trials score 0.748-0.750, still improving at epoch 6 with small overfit gap. Trial 2 (lr=0.003, ignore, wd=0.001) leads marginally. Models are under-converged.
+  LLM rationale: Slightly lower lr than trial 2 for better late-epoch convergence, more dropout and aug for marginal regularisation, retaining ignore policy and label_smoothing=0.1 from best trial.
+  ep1 loss 0.5082/0.5127 valAUROC 0.6755 (open 0.6753 guarded 0.6735) gapAUROC +0.015 56.3s
+  ep2 loss 0.4846/0.4189 valAUROC 0.7019 (open 0.6918 guarded 0.7098) gapAUROC +0.019 56.8s
+  ep3 loss 0.4739/0.4196 valAUROC 0.7226 (open 0.7180 guarded 0.7253) gapAUROC +0.025 59.5s
+  ep4 loss 0.4663/0.4480 valAUROC 0.7308 (open 0.7261 guarded 0.7331) gapAUROC +0.025 58.7s
+  ep5 loss 0.4596/0.3982 valAUROC 0.7432 (open 0.7395 guarded 0.7450) gapAUROC +0.030 58.5s
+  ep6 loss 0.4533/0.3981 valAUROC 0.7474 (open 0.7452 guarded 0.7476) gapAUROC +0.030 57.0s
+trial 04 done: val_mean_auroc=0.7474 (501s)
+[A2_llm_tuner run0] selected trial 2 val_mean_auroc=0.7504  total 15573s

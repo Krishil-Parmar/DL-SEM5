@@ -9,7 +9,12 @@ Phase 3 work is on branch **`phase3-llm-tuner`** (branched from `phase1-2-conven
 - **Model:** Claude **Sonnet 4.6** on **Amazon Bedrock** (`au.anthropic.claude-sonnet-4-6`, AWS profile **VELM**; D20). The `unibucks` account has 0 Bedrock quota, and VELM has quota only for Sonnet 4.6, so Opus wasn't possible.
 - **Budget:** API cap **US$15** (D21). Spent so far: **$0.05** (connectivity check, smoke test, pilot).
 - **Code:** `src/tuners.LLMTuner` and `src/llm_client.py`; prompt `prompts/tuner_system_v1.md`. The mocked self-test (`python -m src.tuners`) passes. The real end-to-end smoke test passes, as do both credential paths (profile, and env keys with a session token).
-- **Pilot** (`pilot_a2`, Apple M3, validation only, never reported): the default scored 0.7484. Sonnet then proposed trial 2 (lr 0.003, uncertain = `ignore`, label smoothing 0.1), which scored 0.7504, and trial 3 (lr 0.005, dropout 0.1). Diagnoses were sensible ("AUROC still rising at epoch 6 … underfitting"). The Mac slept during the pilot, so it is still finishing in the background. That doesn't matter: its purpose (prompt works end to end) was met.
+- **Pilot** (`pilot_a2`, Apple M3, validation only, never reported): complete, 4 trials.
+  - Scores: 0.7484 (default), then the LLM's picks 0.7504, 0.7486 and 0.7474. Selected: trial 2.
+  - All 3 LLM calls parsed cleanly: no repairs, retries or fallbacks.
+  - Sensible diagnoses, e.g. "AUROC still rising at epoch 6 … underfitting".
+  - Total API spend so far: **$0.07**.
+  - Trials 2–3 took 1.4–2.6 h because the Mac slept; the code was fine.
 - **Freeze:** docs/07 was frozen at 2026-11-29 17:53, before any official A2 run and before any audit number existed.
 - **Evaluation:** `scripts/unseal_and_evaluate.py` is written and tested on synthetic data only. It refuses to run until docs/07 is frozen and all 18 core runs are complete.
 
@@ -84,7 +89,7 @@ Phase 3 work is on branch **`phase3-llm-tuner`** (branched from `phase1-2-conven
   - **Access:** Bedrock is blocked on `unibucks` (every quota is 0, so calls fail with "Operation not allowed"). On VELM only Sonnet 4.6 has quota, so A2 = Sonnet 4.6 (D20). The cap was lowered to $15 (D21).
   - **Built and tested:** LLMTuner, the Bedrock client, the shared-cap CostTracker, the prompt, the mocked self-test, the evaluation script (synthetic self-test), Colab launcher sections for A2 and unsealing, and notebook §7–12 loaders.
   - **Smoke test:** 1 real call, $0.016. The Bedrock request is accepted with structured output, adaptive thinking and effort.
-  - **Pilot:** trials 1–2 done (0.7484, then 0.7504 with an LLM-chosen config). Slowed by Mac sleep.
+  - **Pilot:** complete (4 trials, 3 clean LLM calls; scores 0.7484 → 0.7504 / 0.7486 / 0.7474). Slowed by Mac sleep.
   - **Housekeeping:** moved the CheXpert caches out of an untracked `data copy/` folder (which git did not ignore) into `data/`. Installed the `nbstripout` filter as *required* in this clone; it was missing, so notebook outputs with X-ray images could otherwise have been committed.
   - **Freeze:** docs/07 frozen against `b569b77`.
   - **Blocker:** none from the agent side. The official runs need a human with Colab (L4) and access to the Drive folder.

@@ -1,0 +1,25 @@
+{
+  "arm": "A2_llm_tuner",
+  "run": 0,
+  "tuner_seed": 0,
+  "trials_planned": 4,
+  "trials_done": 4,
+  "scores": [
+    0.7484312003848352,
+    0.7504119594470696,
+    0.7486038506887125,
+    0.7473546739778341
+  ],
+  "selected_trial": 2,
+  "selected_score": 0.7504119594470696,
+  "selected_config": {
+    "lr": 0.003,
+    "weight_decay": 0.001,
+    "dropout": 0.25,
+    "label_smoothing": 0.1,
+    "aug_strength": 0.5,
+    "uncertainty_policy": "ignore"
+  },
+  "device": "mps",
+  "total_seconds": 15572.605688810349
+}
