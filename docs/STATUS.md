@@ -1,11 +1,17 @@
 # STATUS — read me first, update me last
 
-_Last updated: 2026-11-29 (midday): Phase 2 complete on Colab (L4). Next: the teammate's LLM arm (A2)_
+_Last updated: 2026-11-29 17:55: Phase 3 code done and **protocol frozen** (docs/07). Next: 6 official A2 runs on a Colab L4_
 
-## Current phase: **Phase 2 done. Phase 3 (LLM tuner, A2) is next, done by the teammate.**
-Work is on branch **`phase1-2-conventional`**. It is pushed to GitHub (`origin/phase1-2-conventional`). Don't touch `main`.
+## Current phase: **Phase 3: LLM tuner arm (A2). Code frozen at `b569b77`; official runs not started.**
+Phase 3 work is on branch **`phase3-llm-tuner`** (branched from `phase1-2-conventional`). Don't touch `main`.
 
-**Scope gate from the team:** the agent goes up to, but not including, the Claude API step. The LLM tuner arm (A2) is done by a teammate (docs/05).
+### Phase 3 summary (LLM arm, teammate)
+- **Model:** Claude **Sonnet 4.6** on **Amazon Bedrock** (`au.anthropic.claude-sonnet-4-6`, AWS profile **VELM**; D20). The `unibucks` account has 0 Bedrock quota, and VELM has quota only for Sonnet 4.6, so Opus wasn't possible.
+- **Budget:** API cap **US$15** (D21). Spent so far: **$0.05** (connectivity check, smoke test, pilot).
+- **Code:** `src/tuners.LLMTuner` and `src/llm_client.py`; prompt `prompts/tuner_system_v1.md`. The mocked self-test (`python -m src.tuners`) passes. The real end-to-end smoke test passes, as do both credential paths (profile, and env keys with a session token).
+- **Pilot** (`pilot_a2`, Apple M3, validation only, never reported): the default scored 0.7484. Sonnet then proposed trial 2 (lr 0.003, uncertain = `ignore`, label smoothing 0.1), which scored 0.7504, and trial 3 (lr 0.005, dropout 0.1). Diagnoses were sensible ("AUROC still rising at epoch 6 … underfitting"). The Mac slept during the pilot, so it is still finishing in the background. That doesn't matter: its purpose (prompt works end to end) was met.
+- **Freeze:** docs/07 was frozen at 2026-11-29 17:53, before any official A2 run and before any audit number existed.
+- **Evaluation:** `scripts/unseal_and_evaluate.py` is written and tested on synthetic data only. It refuses to run until docs/07 is frozen and all 18 core runs are complete.
 
 ## Done
 - [x] Instructor brief, plan, LLM tuner spec, presentation plan and pre-registration template (docs/00–07)
@@ -55,9 +61,10 @@ Work is on branch **`phase1-2-conventional`**. It is pushed to GitHub (`origin/p
 ## Next actions (in order)
 | # | Who | Task |
 |---|---|---|
-| 1 | **Human** | Open a PR `phase1-2-conventional` → `main` when the team is ready (https://github.com/Krishil-Parmar/DL-SEM5/pull/new/phase1-2-conventional) |
-| 2 | Teammate | **LLM arm (A2):** API key in `.env`, prompt + `LLMTuner` in `src/tuners.py` (docs/05), ≤ $1 pilot, **freeze docs/07**, then 6 runs on a Colab **L4**, the same GPU as C1/C2 (add the arm to `run_tuner.py --arm` choices and to the launcher's arms list) |
-| 3 | After 2 | Unseal the audit split (`scripts/unseal_and_evaluate.py`, not written yet), §7–12, slides |
+| 1 | **Human (LLM-arm teammate)** | **Official A2 runs on a Colab L4** (about 1.5 h). Steps:<br>(a) The `DL-SEM5` Drive folder is shared with you, and you've added it as a shortcut in My Drive. Or run from Aarav's account.<br>(b) Open `https://colab.research.google.com/github/Krishil-Parmar/DL-SEM5/blob/phase3-llm-tuner/scripts/colab_runner.ipynb`.<br>(c) Runtime → Change runtime type → **L4**.<br>(d) On the Mac, run `aws sts get-session-token --profile VELM --duration-seconds 43200`. Paste the three values into Colab Secrets as `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY` and `AWS_SESSION_TOKEN`, with notebook access ON.<br>(e) Runtime → Run all. A rerun after a disconnect resumes the runs and replays saved proposals. |
+| 2 | Human | When section 6 of the launcher shows **6/6 A2 runs complete**, set `UNSEAL_NOW = True` in section 8 and run it **once**. It writes `headline.csv`, `e2_*.csv` and `e2_*.png` to Drive |
+| 3 | Agent | Bring Drive `repo/outputs` into the repo (sync or download), re-run `notebooks/main.ipynb` (§7–12 load the results), fill in the slide numbers from the notebook, tick "unsealed" in docs/07, then update STATUS |
+| 4 | Human | Open a PR `phase3-llm-tuner` → `main` when the team is ready |
 
 ## Open questions
 | Question | Answer |
@@ -65,7 +72,7 @@ Work is on branch **`phase1-2-conventional`**. It is pushed to GitHub (`origin/p
 | Submission / presentation deadline? | **2026-11-30** (presentation) |
 | Team members & who owns what? | Groups of 3–4 (instructor rule). The project lead (Aarav) does Phases 0–2; a teammate does the LLM arm |
 | Instructor: LLM-as-tuner OK? pretrained reference OK? pixels = features? Q&A inside 15 min? | Asked by the team and treated as resolved. Don't re-raise |
-| Whose Anthropic account / key? | The teammate doing the LLM step. It needs a Console API key with prepaid credits; a Claude subscription doesn't cover API calls |
+| Whose Anthropic account / key? | **Resolved (D20):** Amazon Bedrock with the teammate's AWS profile VELM (Sonnet 4.6). Cap US$15 |
 | Whose GPUs run the GPU-hours? | Project lead's Colab Pro, per D18. The core runs used an **L4** because no A100 was free; A2 must use an L4 too |
 | Data source | Kaggle mirror `ashery/chexpert` (D17). The AIMI page has only the 471 GB full-resolution zip |
 
@@ -73,6 +80,14 @@ Work is on branch **`phase1-2-conventional`**. It is pushed to GitHub (`origin/p
 - None. (Push access was granted on 2026-11-29 and the branch is pushed.)
 
 ## Log (newest first)
+- **2026-11-29 (17:55)**: Phase 3 (LLM arm) by the teammate's agent.
+  - **Access:** Bedrock is blocked on `unibucks` (every quota is 0, so calls fail with "Operation not allowed"). On VELM only Sonnet 4.6 has quota, so A2 = Sonnet 4.6 (D20). The cap was lowered to $15 (D21).
+  - **Built and tested:** LLMTuner, the Bedrock client, the shared-cap CostTracker, the prompt, the mocked self-test, the evaluation script (synthetic self-test), Colab launcher sections for A2 and unsealing, and notebook §7–12 loaders.
+  - **Smoke test:** 1 real call, $0.016. The Bedrock request is accepted with structured output, adaptive thinking and effort.
+  - **Pilot:** trials 1–2 done (0.7484, then 0.7504 with an LLM-chosen config). Slowed by Mac sleep.
+  - **Housekeeping:** moved the CheXpert caches out of an untracked `data copy/` folder (which git did not ignore) into `data/`. Installed the `nbstripout` filter as *required* in this clone; it was missing, so notebook outputs with X-ray images could otherwise have been committed.
+  - **Freeze:** docs/07 frozen against `b569b77`.
+  - **Blocker:** none from the agent side. The official runs need a human with Colab (L4) and access to the Drive folder.
 - **2026-11-29 (12:00)** — Colab official runs done on an L4: E1, then C1 + C2 × 6 runs × 12 trials, 144 trials with no failures. Validation-only results above. Found that CUDA nondeterminism is about 0.001–0.002 AUROC. The Mac's Google Drive app had quit at 08:50; the agent restarted it, then pulled the results and re-executed the notebook with no errors.
 - **2026-11-29 (04:50)** — M3 pilot finished: E1 (CNN 0.748 vs MLP 0.696), then C1 run 0 (best 0.7511) and C2 run 0 (best 0.7534), validation AUROC only. About 12 min per 6-epoch trial on the M3. Phase 2 gate met. Notebook re-executed with no errors; pilot outputs committed (sealed predictions are git-ignored and were not opened). The agent stopped here, before Colab and the Claude API step.
 - **2026-11-28 (night)** — Phases 1–2 by the agent.
