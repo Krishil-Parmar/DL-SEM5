@@ -50,6 +50,7 @@ The instructor's rule: *"present using a PPT that is based on the Jupyter notebo
 | 12 | Cost: $ and GPU-hours per arm | 10 | 2–3 | 0:40 |
 | 13 | Critical reflection | 11 | 3 | 1:00 |
 | 14 | Conclusion: the story sentence, filled in honestly | 12 | 3 | 0:35 |
+| 12b | **Two more ideas, exploratory:** LLM warm start + TPE (A5), and an in-run coach (A3), each vs its matched arm, Holm-corrected. One coach decision quoted from the diary | 8 | 2–3 | 0:45 |
 | B | Backup: radiologist-test confirmation, exploratory arms A0/A1/A3/A4, per-task tables, pre-registration | — | — | — |
 
 ## 4. Critical reflection points (criterion 3)

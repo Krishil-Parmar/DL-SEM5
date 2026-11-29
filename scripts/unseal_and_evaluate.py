@@ -10,7 +10,10 @@ Selection (frozen, same for every arm): each run's selected trial = best final-e
 Primary test: paired A2 - C2 over runs 0-5 (two-sided exact Wilcoxon, alpha 0.05; 95% CI = percentile bootstrap over
 the 6 paired differences, 10,000 resamples, seed 0). Evaluation noise: patient-cluster bootstrap of the audit split
 (BOOTSTRAP_RESAMPLES, seed 0), reported separately. Secondary (Holm across the three): A2 vs C1 audit AUROC,
-optimism gap A2 vs C2, official_valid AUROC A2 vs C2. Anytime curves use the validation-selected incumbent.
+optimism gap A2 vs C2, official_valid AUROC A2 vs C2.
+Amendment 1 (exploratory arms A5 hybrid, A3 coach): each is included with every COMPLETE run present at unseal time
+(minimum 3), compared on the runs it shares with its reference arm (A5 vs C2, A3 vs A2), and Holm-corrected together
+with the three secondary tests. Anytime curves use the validation-selected incumbent.
 
     python scripts/unseal_and_evaluate.py               # official (after the freeze and all runs)
     python scripts/unseal_and_evaluate.py --self-test   # synthetic data in a temp folder; opens no real sealed file
@@ -33,7 +36,9 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from src.config import BOOTSTRAP_RESAMPLES, PATHS, REPEATS, REPO_ROOT, TRIALS_PER_RUN  # noqa: E402
 from src.labels import COMPETITION_TASKS, apply_uncertainty_policy  # noqa: E402
 
-ARMS = ("C1_random", "C2_tpe", "A2_llm_tuner")
+ARMS = ("C1_random", "C2_tpe", "A2_llm_tuner")                  # core: all REPEATS runs required
+EXPLORATORY = {"A5_llm_tpe_hybrid": "C2_tpe", "A3_llm_coach": "A2_llm_tuner"}   # arm -> paired reference arm
+MIN_EXPLORATORY_RUNS = 3
 PRIMARY = ("A2_llm_tuner", "C2_tpe")
 FROZEN_RE = re.compile(r"^- \[x\] \*\*Frozen\*\*", re.M)
 
@@ -66,6 +71,18 @@ def select_trial(scores: list) -> int | None:
         if s is not None and math.isfinite(s) and s > best_s:
             best, best_s = i, s
     return best
+
+
+def complete_runs(tuning_dir: Path, arm: str, runs=range(REPEATS), n_trials=TRIALS_PER_RUN) -> list[int]:
+    out = []
+    for k in runs:
+        try:
+            r = json.loads((tuning_dir / arm / f"run{k}" / "run.json").read_text())
+            if r["trials_done"] >= n_trials:
+                out.append(k)
+        except FileNotFoundError:
+            pass
+    return out
 
 
 def check_preconditions(docs07: Path, tuning_dir: Path, arms=ARMS, runs=range(REPEATS), n_trials=TRIALS_PER_RUN):
@@ -101,6 +118,12 @@ def evaluate(tuning_dir: Path, manifest: pd.DataFrame, costs_glob: str, out_tabl
     from scipy.stats import wilcoxon
 
     runs = list(runs)
+    arm_runs = {arm: runs for arm in ARMS}
+    for arm in EXPLORATORY:
+        done = complete_runs(tuning_dir, arm, runs, n_trials)
+        if len(done) >= MIN_EXPLORATORY_RUNS:
+            arm_runs[arm] = done
+    all_arms = list(arm_runs)
     out_tables.mkdir(parents=True, exist_ok=True)
     out_figs.mkdir(parents=True, exist_ok=True)
     raw = manifest[COMPETITION_TASKS]
@@ -109,18 +132,18 @@ def evaluate(tuning_dir: Path, manifest: pd.DataFrame, costs_glob: str, out_tabl
         y, _ = apply_uncertainty_policy(raw.iloc[idx].reset_index(drop=True), "zeros")
         return y
 
-    data = {arm: [load_run(tuning_dir, arm, k, n_trials) for k in runs] for arm in ARMS}
+    data = {arm: [load_run(tuning_dir, arm, k, n_trials) for k in arm_runs[arm]] for arm in all_arms}
     ref = data[ARMS[0]][0]["sealed"][0]
     a_idx, o_idx = ref["audit_idx"], ref["official_valid_idx"]
     y_a, y_o = labels(a_idx), labels(o_idx)
-    for arm in ARMS:                                   # every trial must score the same rows in the same order
+    for arm in all_arms:                               # every trial must score the same rows in the same order
         for r in data[arm]:
             for z in r["sealed"]:
                 assert np.array_equal(z["audit_idx"], a_idx) and np.array_equal(z["official_valid_idx"], o_idx)
 
     # ---- per run: selected trial, audit / official AUROC, optimism, anytime curve ----
     rows, anytime = [], []
-    for arm in ARMS:
+    for arm in all_arms:
         for r in data[arm]:
             sel = select_trial(r["scores"])
             pa = r["sealed"][sel - 1]["audit_prob"].astype(np.float32)
@@ -140,14 +163,18 @@ def evaluate(tuning_dir: Path, manifest: pd.DataFrame, costs_glob: str, out_tabl
     runs_df = pd.DataFrame(rows)
     any_df = pd.DataFrame(anytime)
 
-    def by_arm(col, arm):
-        return runs_df[runs_df.arm == arm].sort_values("run")[col].to_numpy()
+    def by_arm(col, arm, only_runs=None):
+        v = runs_df[runs_df.arm == arm]
+        if only_runs is not None:
+            v = v[v.run.isin(only_runs)]
+        return v.sort_values("run")[col].to_numpy()
 
     # ---- paired tests across runs ----
     rng = np.random.default_rng(0)
 
     def paired(a, b, col):
-        d = by_arm(col, a) - by_arm(col, b)
+        shared = sorted(set(arm_runs[a]) & set(arm_runs[b]))
+        d = by_arm(col, a, shared) - by_arm(col, b, shared)
         n = len(d)
         boot = rng.choice(d, size=(10_000, n), replace=True).mean(axis=1)
         se = d.std(ddof=1) / math.sqrt(n) if n > 1 else float("nan")
@@ -164,6 +191,7 @@ def evaluate(tuning_dir: Path, manifest: pd.DataFrame, costs_glob: str, out_tabl
     secondary = [paired("A2_llm_tuner", "C1_random", "audit_auroc"),
                  paired("A2_llm_tuner", "C2_tpe", "optimism_gap"),
                  paired("A2_llm_tuner", "C2_tpe", "official_valid_auroc")]
+    secondary += [paired(arm, ref, "audit_auroc") for arm, ref in EXPLORATORY.items() if arm in arm_runs]
     ps = [s["wilcoxon_p"] for s in secondary]                       # Holm step-down
     order = np.argsort(ps)
     adj, running = [0.0] * len(ps), 0.0
@@ -171,26 +199,27 @@ def evaluate(tuning_dir: Path, manifest: pd.DataFrame, costs_glob: str, out_tabl
         running = max(running, min(1.0, (len(ps) - rank) * ps[i]))
         adj[i] = running
     for s, a in zip(secondary, adj):
-        s.update(role="secondary (exploratory)", holm_p=a)
+        s.update(role="exploratory arm (amendment 1)" if s["comparison"].split(" - ")[0] in EXPLORATORY
+                 else "secondary (exploratory)", holm_p=a)
     tests_df = pd.DataFrame([primary] + secondary)
 
     # ---- evaluation noise: patient-cluster bootstrap of the audit split (same resample for every arm/run) ----
     patients = manifest.iloc[a_idx]["patient"].to_numpy()
     uniq, inv = np.unique(patients, return_inverse=True)
-    sel_probs = {(row["arm"], row["run"]): data[row["arm"]][runs.index(row["run"])]["sealed"][row["selected_trial"] - 1]
-                 ["audit_prob"].astype(np.float32) for row in rows}
+    sel_probs = {(row["arm"], row["run"]): data[row["arm"]][arm_runs[row["arm"]].index(row["run"])]["sealed"]
+                 [row["selected_trial"] - 1]["audit_prob"].astype(np.float32) for row in rows}
     brng = np.random.default_rng(0)
-    boot_arm = {arm: [] for arm in ARMS}
+    boot_arm = {arm: [] for arm in all_arms}
     for _ in range(n_boot):
         counts = np.bincount(brng.integers(0, len(uniq), len(uniq)), minlength=len(uniq))
         w = counts[inv].astype(np.float64)
-        for arm in ARMS:
-            boot_arm[arm].append(np.mean([mean_auroc(y_a, sel_probs[(arm, k)], w) for k in runs]))
+        for arm in all_arms:
+            boot_arm[arm].append(np.mean([mean_auroc(y_a, sel_probs[(arm, k)], w) for k in arm_runs[arm]]))
     arms_rows = []
-    for arm in ARMS:
+    for arm in all_arms:
         b = np.array(boot_arm[arm])
         arms_rows.append({
-            "arm": arm, "n_runs": len(runs),
+            "arm": arm, "n_runs": len(arm_runs[arm]), "role": "core" if arm in ARMS else "exploratory",
             "selected_val_auroc_mean": by_arm("selected_val_auroc", arm).mean(),
             "audit_auroc_mean": by_arm("audit_auroc", arm).mean(), "audit_auroc_sd_runs": by_arm("audit_auroc", arm).std(ddof=1),
             "audit_auroc_patient_ci_low": float(np.percentile(b, 2.5)), "audit_auroc_patient_ci_high": float(np.percentile(b, 97.5)),
@@ -220,6 +249,12 @@ def evaluate(tuning_dir: Path, manifest: pd.DataFrame, costs_glob: str, out_tabl
         "c2_official_valid_auroc": a2.loc["C2_tpe", "official_valid_auroc_mean"],
         "api_usd_total": api_usd,
     }
+    for arm, ref in EXPLORATORY.items():
+        if arm in arm_runs:
+            t = next(x for x in secondary if x["comparison"] == f"{arm} - {ref}")
+            key = arm.split("_")[0].lower()
+            headline.update({f"{key}_audit_auroc": a2.loc[arm, "audit_auroc_mean"], f"{key}_n_runs": len(arm_runs[arm]),
+                             f"{key}_vs_ref_diff": t["mean_diff"], f"{key}_vs_ref_holm_p": t["holm_p"]})
     pd.DataFrame({"key": list(headline), "value": list(headline.values())}).to_csv(out_tables / "headline.csv", index=False)
     runs_df.to_csv(out_tables / "e2_runs.csv", index=False)
     arms_df.to_csv(out_tables / "e2_arms.csv", index=False)
@@ -236,10 +271,13 @@ def _figures(runs_df, any_df, arms_df, out_figs: Path) -> None:
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt
 
-    names = {"C1_random": "Random search", "C2_tpe": "Bayesian opt. (TPE)", "A2_llm_tuner": "LLM tuner"}
-    colors = {"C1_random": "#0072B2", "C2_tpe": "#D55E00", "A2_llm_tuner": "#009E73"}   # same as notebook
+    names = {"C1_random": "Random search", "C2_tpe": "Bayesian opt. (TPE)", "A2_llm_tuner": "LLM tuner",
+             "A5_llm_tpe_hybrid": "LLM+TPE hybrid*", "A3_llm_coach": "LLM tuner+coach*"}
+    colors = {"C1_random": "#0072B2", "C2_tpe": "#D55E00", "A2_llm_tuner": "#009E73",     # same as notebook
+              "A5_llm_tpe_hybrid": "#CC79A7", "A3_llm_coach": "#E69F00"}
+    arms = [a for a in names if a in set(runs_df.arm)]
     fig, ax = plt.subplots(figsize=(7, 4.2))
-    for i, arm in enumerate(ARMS):
+    for i, arm in enumerate(arms):
         v = runs_df[runs_df.arm == arm].sort_values("run")
         ax.scatter(np.full(len(v), i) + np.linspace(-0.12, 0.12, len(v)), v.audit_auroc, color=colors[arm], alpha=0.7, s=28)
         r = arms_df.set_index("arm").loc[arm]
@@ -248,13 +286,13 @@ def _figures(runs_df, any_df, arms_df, out_figs: Path) -> None:
     for k in sorted(runs_df.run.unique()):                       # paired lines C2 -> A2
         v = runs_df[runs_df.run == k].set_index("arm")
         ax.plot([1, 2], [v.loc["C2_tpe", "audit_auroc"], v.loc["A2_llm_tuner", "audit_auroc"]], color="#bbb", lw=0.8, zorder=0)
-    ax.set_xticks(range(len(ARMS)), [names[a] for a in ARMS])
+    ax.set_xticks(range(len(arms)), [names[a] for a in arms])
     ax.set_ylabel("Audit mean AUROC (unseen patients)")
-    ax.set_title("Selected config per tuning run (dots) and arm mean with patient-bootstrap 95% CI")
+    ax.set_title("Selected config per run (dots), arm mean + patient-bootstrap 95% CI  (*exploratory)", fontsize=9)
     fig.tight_layout(); fig.savefig(out_figs / "e2_audit_auroc.png", dpi=160); plt.close(fig)
 
     fig, ax = plt.subplots(figsize=(7, 4.2))
-    for arm in ARMS:
+    for arm in arms:
         m = any_df[any_df.arm == arm].groupby("trial")["incumbent_audit_auroc"].mean()
         ax.plot(m.index, m.values, marker="o", ms=3, color=colors[arm], label=names[arm])
     ax.set_xlabel("Trials used"); ax.set_ylabel("Audit AUROC of validation-selected incumbent")
@@ -262,12 +300,12 @@ def _figures(runs_df, any_df, arms_df, out_figs: Path) -> None:
     fig.tight_layout(); fig.savefig(out_figs / "e2_anytime.png", dpi=160); plt.close(fig)
 
     fig, ax = plt.subplots(figsize=(6, 3.8))
-    for i, arm in enumerate(ARMS):
+    for i, arm in enumerate(arms):
         v = runs_df[runs_df.arm == arm]
         ax.scatter(np.full(len(v), i), v.optimism_gap, color=colors[arm], alpha=0.7)
         ax.hlines(v.optimism_gap.mean(), i - 0.2, i + 0.2, color="black")
     ax.axhline(0, color="#999", lw=0.8)
-    ax.set_xticks(range(len(ARMS)), [names[a] for a in ARMS])
+    ax.set_xticks(range(len(arms)), [names[a] for a in arms])
     ax.set_ylabel("Optimism gap (val - audit AUROC)")
     ax.set_title("Did a tuner fool itself on the validation set?")
     fig.tight_layout(); fig.savefig(out_figs / "e2_optimism.png", dpi=160); plt.close(fig)
@@ -288,9 +326,10 @@ def _self_test() -> None:
             man[t] = rng.choice([1.0, 0.0, -1.0, np.nan], size=len(man), p=[0.3, 0.4, 0.1, 0.2])
         a_idx, o_idx = np.arange(n_a), np.arange(n_a, n_a + n_o)
         y_all, _ = apply_uncertainty_policy(man[COMPETITION_TASKS], "zeros")
-        quality = {"C1_random": 0.6, "C2_tpe": 0.7, "A2_llm_tuner": 0.9}
-        for arm in ARMS:
-            for k in range(n_runs):
+        quality = {"C1_random": 0.6, "C2_tpe": 0.7, "A2_llm_tuner": 0.9, "A5_llm_tpe_hybrid": 0.8, "A3_llm_coach": 0.9}
+        n_runs_arm = {"A5_llm_tpe_hybrid": 4, "A3_llm_coach": 2}        # A5 included (>=3), A3 excluded (<3)
+        for arm in (*ARMS, *EXPLORATORY):
+            for k in range(n_runs_arm.get(arm, n_runs)):
                 rd = d / "tuning" / arm / f"run{k}"
                 (rd / "sealed").mkdir(parents=True)
                 scores = list(rng.uniform(0.70, 0.75, n_tr))
@@ -323,6 +362,9 @@ def _self_test() -> None:
         assert h["wilcoxon_p"] <= 0.0313 and h["wins_a2"] == 6
         tests = pd.read_csv(d / "tables" / "e2_tests.csv")
         assert tests.iloc[0]["role"] == "PRIMARY" and tests["holm_p"].iloc[1:].notna().all()
+        assert "A5_llm_tpe_hybrid - C2_tpe" in set(tests.comparison) and not tests.comparison.str.contains("A3_").any()
+        assert int(tests.set_index("comparison").loc["A5_llm_tpe_hybrid - C2_tpe", "n_runs"]) == 4
+        assert "a5_audit_auroc" in h and "a3_audit_auroc" not in h and len(tests) == 5
         for f in ("e2_audit_auroc.png", "e2_anytime.png", "e2_optimism.png"):
             assert (d / "figs" / f).exists()
         assert select_trial([0.5, float("nan"), 0.7, 0.7]) == 3

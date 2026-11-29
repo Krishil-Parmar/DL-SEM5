@@ -216,7 +216,7 @@ def history_for_llm(history: list[dict]) -> list[dict]:
     return out
 
 
-def build_user_message(history: list[dict], trial: int, n_trials: int) -> str:
+def build_user_message(history: list[dict], trial: int, n_trials: int, note: str = "") -> str:
     hist = history_for_llm(history)
     scored = [(h["final"]["val_mean_auroc"], -h["trial"]) for h in hist if h["final"]["val_mean_auroc"] is not None]
     best = max(scored) if scored else None
@@ -229,7 +229,7 @@ def build_user_message(history: list[dict], trial: int, n_trials: int) -> str:
         "history": hist,
     }
     return ("Results so far (JSON):\n" + json.dumps(payload, sort_keys=True, separators=(",", ":"))
-            + f"\n\nPropose the configuration for trial {trial} of {n_trials}.")
+            + f"\n\nPropose the configuration for trial {trial} of {n_trials}." + (f"\n{note}" if note else ""))
 
 
 def incumbent_config(history: list[dict]) -> dict:
@@ -276,7 +276,7 @@ class LLMTuner(Tuner):
 
     def __init__(self, seed: int, out_dir, *, n_trials: int | None = None, client=None, model: str | None = None,
                  tracker=None, cost_log_name: str | None = None, prompt_path: Path = PROMPT_PATH,
-                 settings: dict | None = None, arm: str = LLM_ARM):
+                 settings: dict | None = None, arm: str = LLM_ARM, note: str = ""):
         from src.config import TRIALS_PER_RUN
 
         self.seed = seed
@@ -292,6 +292,7 @@ class LLMTuner(Tuner):
         self.prompt_version = Path(prompt_path).stem
         self.prompt_sha256 = _sha256(self.system_prompt)
         self.settings = {**LLM_SETTINGS, **(settings or {})}
+        self.note = note                     # extra line in the user message (hybrid arm only; '' for A2/A3)
         self.n_api_calls = 0
         self.last_record: dict | None = None
 
@@ -371,7 +372,7 @@ class LLMTuner(Tuner):
         path = self._proposal_path(t)
         if path.exists():                                   # resume: replay, never re-call the API
             rec = json.loads(path.read_text())
-            if t > 1 and rec.get("history_digest") != _sha256(build_user_message(history, t, self.n_trials)):
+            if t > 1 and rec.get("history_digest") != _sha256(build_user_message(history, t, self.n_trials, self.note)):
                 raise RuntimeError(f"{path} was proposed from a different history than the finished trials now on "
                                    "disk; refusing to replay or re-propose silently. Stop and ask a human.")
             self._ensure_diary(rec)
@@ -388,7 +389,7 @@ class LLMTuner(Tuner):
         return dict(rec["config"])
 
     def _propose(self, history: list[dict], t: int) -> dict:
-        user = build_user_message(history, t, self.n_trials)
+        user = build_user_message(history, t, self.n_trials, self.note)
         digest = _sha256(user)
         attempts = []
         for attempt in (1, 2):
@@ -410,17 +411,218 @@ class LLMTuner(Tuner):
         return rec
 
 
+# ---------------------------------------------------------------------------------------------------------------
+# EXPLORATORY arms (docs/07 amendment 1): A5 hybrid (LLM warm start -> TPE) and A3 in-run coach.
+# ---------------------------------------------------------------------------------------------------------------
+HYBRID_ARM = "A5_llm_tpe_hybrid"
+COACH_ARM = "A3_llm_coach"
+HYBRID_N_LLM = 3          # trials 2..4 by the LLM (they replace C2's three random startup trials), 5..12 by TPE
+HYBRID_NOTE = ("Role in this run: you choose only trials 2-4. A Bayesian optimiser (TPE) then uses ALL results to "
+               "choose trials 5-12, so prefer informative, well-spread configurations that teach it the most.")
+
+
+class HybridTuner(LLMTuner):
+    """A5: identical to C2 (TPE, n_startup_trials=4, DEFAULT_CONFIG first) EXCEPT that TPE's random startup trials
+    2-4 are replaced by LLM proposals. Trials 5-12: TPE rebuilt from every finished trial (pure function of history),
+    recorded as proposals with source 'tpe' (no API call)."""
+
+    def __init__(self, seed: int, out_dir, n_llm: int = HYBRID_N_LLM, **kwargs):
+        kwargs.setdefault("arm", HYBRID_ARM)
+        kwargs.setdefault("note", HYBRID_NOTE)
+        super().__init__(seed, out_dir, **kwargs)
+        self.n_llm = n_llm
+
+    def _propose(self, history: list[dict], t: int) -> dict:
+        if t <= 1 + self.n_llm:
+            return super()._propose(history, t)
+        import optuna
+
+        optuna.logging.set_verbosity(optuna.logging.WARNING)
+        study = optuna.create_study(direction="maximize", sampler=make_tpe_sampler(self.seed))
+        dists = _distributions()
+        for h in history:
+            params = {k: h["config"][k] for k in SEARCH_SPACE}
+            s = h.get("score")
+            if s is None or (isinstance(s, float) and not math.isfinite(s)):
+                tr = optuna.trial.create_trial(params=params, distributions=dists, state=optuna.trial.TrialState.FAIL)
+            else:
+                tr = optuna.trial.create_trial(params=params, distributions=dists, value=float(s))
+            study.add_trial(tr)
+        cfg = suggest_optuna(study.ask())
+        rec = self._base_record(t, "tpe", cfg, _sha256(build_user_message(history, t, self.n_trials, self.note)))
+        rec.update(config_issues=[], diagnosis="", rationale="TPE (Bayesian optimisation) proposal from all finished trials.")
+        return rec
+
+
+COACH_PROMPT_PATH = Path(__file__).resolve().parents[1] / "prompts" / "coach_v1.md"
+COACH_SETTINGS = {"thinking": "adaptive", "effort": "low", "max_tokens": 2000}
+COACH_SCHEMA = {
+    "type": "object",
+    "properties": {
+        "lr_multiplier": {"type": "number", "enum": [0.5, 1, 2]},
+        "weight_decay_multiplier": {"type": "number", "enum": [0.5, 1, 2]},
+        "dropout_delta": {"type": "number", "enum": [-0.1, 0, 0.1]},
+        "aug_delta": {"type": "number", "enum": [-0.2, 0, 0.2]},
+        "control": {"type": "string", "enum": ["continue", "stop", "rollback_to_best"]},
+        "reason": {"type": "string"},
+    },
+    "required": ["lr_multiplier", "weight_decay_multiplier", "dropout_delta", "aug_delta", "control", "reason"],
+    "additionalProperties": False,
+}
+NOOP_ACTION = {"lr_multiplier": 1.0, "weight_decay_multiplier": 1.0, "dropout_delta": 0.0, "aug_delta": 0.0,
+               "control": "continue"}
+
+
+def validate_action(a: dict) -> tuple[dict, list[str]]:
+    """Map an LLM coach answer onto COACH_ACTIONS; anything invalid becomes the no-op for that field (logged)."""
+    from src.search_space import COACH_ACTIONS
+
+    out, issues = {}, []
+    for key, default in NOOP_ACTION.items():
+        allowed = COACH_ACTIONS[key]
+        v = a.get(key, default)
+        if key == "control":
+            ok = v in allowed
+        else:
+            try:
+                v = float(v)
+                ok = any(math.isclose(v, float(x), abs_tol=1e-9) for x in allowed)
+            except (TypeError, ValueError):
+                ok = False
+        if not ok:
+            issues.append(f"{key}={a.get(key)!r} invalid -> {default!r}")
+            v = default
+        out[key] = v
+    return out, issues
+
+
+def build_coach_message(ctx: dict, trial: int, earlier_best: float | None) -> str:
+    """WHITELIST for the coach: this trial's config, current settings and per-epoch aggregate metrics only."""
+    pe = ctx["per_epoch"]
+    prev = [{k: r["coach_action"].get(k) for k in ("after_epoch", *NOOP_ACTION)} for r in pe if r.get("coach_action")]
+    payload = {
+        "trial": trial,
+        "epochs_total": ctx["epochs"],
+        "epochs_done": ctx["epoch"],
+        "config": {k: (_r(v, 6) if isinstance(v, float) else v) for k, v in ctx["config"].items() if k in SEARCH_SPACE},
+        "current_settings": {k: (_r(v, 6) if isinstance(v, float) else v) for k, v in ctx["state"].items()},
+        "curve": [[int(r["epoch"]), _r(r.get("train_loss")), _r(r.get("val_loss")), _r(r.get("val_mean_auroc")),
+                   _r(r.get("gap_auroc"))] for r in pe],
+        "val_auroc_latest": {str(k): _r(v) for k, v in (pe[-1].get("val_auroc") or {}).items()},
+        "previous_actions": prev,
+        "best_epoch": int(ctx["best_epoch"]),
+        "best_val_auroc_of_earlier_trials": earlier_best,
+    }
+    return ("Training run status (JSON):\n" + json.dumps(payload, sort_keys=True, separators=(",", ":"))
+            + f"\n\nChoose your action after epoch {ctx['epoch']} of {ctx['epochs']}.")
+
+
+class LLMCoach:
+    """A3: the in-run coach. `for_trial(t, history)` returns the callable passed to src.train.train_trial(coach=...).
+    Each decision is persisted to out_dir/coach/trialNN_epE.json (with a digest of the exact message) and replayed if
+    the same situation recurs on resume; a stale file (different telemetry after a restarted trial) is re-asked.
+    Failures (refusal / max_tokens / bad JSON, twice) -> no-op action. Transport errors / BudgetExceeded raise."""
+
+    def __init__(self, seed: int, out_dir, *, client=None, model: str | None = None, tracker=None,
+                 cost_log_name: str | None = None, prompt_path: Path = COACH_PROMPT_PATH, settings: dict | None = None,
+                 arm: str = COACH_ARM):
+        self.seed, self.arm = seed, arm
+        self.out_dir = Path(out_dir) / "coach"
+        self.out_dir.mkdir(parents=True, exist_ok=True)
+        self._client, self.model, self._tracker = client, model, tracker
+        self.cost_log_name = cost_log_name or f"{arm}_run{seed}"
+        self.system_prompt = Path(prompt_path).read_text()
+        self.prompt_version = Path(prompt_path).stem
+        self.prompt_sha256 = _sha256(self.system_prompt)
+        self.settings = {**COACH_SETTINGS, **(settings or {})}
+        self.n_api_calls = 0
+
+    # reuse LLMTuner's lazy client / tracker plumbing
+    _client_and_model = LLMTuner._client_and_model
+    tracker = LLMTuner.tracker
+
+    def for_trial(self, trial: int, history: list[dict]):
+        scored = [h["score"] for h in history if h.get("score") is not None and math.isfinite(h["score"])]
+        earlier_best = _r(max(scored)) if scored else None
+
+        def coach(ctx: dict) -> dict:
+            return self._decide(ctx, trial, earlier_best)
+        return coach
+
+    def _decide(self, ctx: dict, trial: int, earlier_best) -> dict:
+        user = build_coach_message(ctx, trial, earlier_best)
+        digest = _sha256(user)
+        path = self.out_dir / f"trial{trial:02d}_ep{ctx['epoch']}.json"
+        if path.exists():
+            rec = json.loads(path.read_text())
+            if rec.get("message_digest") == digest:
+                return dict(rec["action"], reason=rec.get("reason", ""))
+        from src.budget import estimate_usd
+
+        client, model = self._client_and_model()
+        attempts, action, issues, reason, source = [], None, [], "", "fallback_noop"
+        for attempt in (1, 2):
+            est_in = (len(self.system_prompt) + len(user)) // 3 + 100
+            self.tracker.check_before(estimate_usd(model, est_in, self.settings["max_tokens"]))
+            resp = client.messages.create(
+                model=model, max_tokens=self.settings["max_tokens"],
+                system=[{"type": "text", "text": self.system_prompt, "cache_control": {"type": "ephemeral"}}],
+                messages=[{"role": "user", "content": user}],
+                thinking={"type": self.settings["thinking"]},
+                output_config={"effort": self.settings["effort"],
+                               "format": {"type": "json_schema", "schema": COACH_SCHEMA}},
+            )
+            self.n_api_calls += 1
+            u = resp.usage
+            usd = self.tracker.add(model, int(u.input_tokens), int(u.output_tokens),
+                                   int(getattr(u, "cache_read_input_tokens", 0) or 0),
+                                   int(getattr(u, "cache_creation_input_tokens", 0) or 0),
+                                   tag=f"{self.arm}/run{self.seed}/trial{trial:02d}/coach_ep{ctx['epoch']}/try{attempt}")
+            blocks = list(getattr(resp, "content", []) or [])
+            text = next((b.text for b in blocks if getattr(b, "type", None) == "text"), "")
+            err = None
+            if resp.stop_reason in ("refusal", "max_tokens"):
+                err = f"stop_reason={resp.stop_reason}"
+            else:
+                try:
+                    data = json.loads(text)
+                    if not isinstance(data, dict):
+                        raise ValueError
+                    action, issues = validate_action(data)
+                    reason, source = str(data.get("reason", ""))[:500], "llm"
+                except (ValueError, TypeError):
+                    err = "invalid_json"
+            attempts.append({"attempt": attempt, "stop_reason": resp.stop_reason, "error": err, "usd": round(usd, 6),
+                             "raw_text": text})
+            if action is not None:
+                break
+        if action is None:
+            action, reason = dict(NOOP_ACTION), "coach failed twice -> no-op (see attempts)"
+        rec = {"arm": self.arm, "run": self.seed, "trial": trial, "after_epoch": ctx["epoch"], "source": source,
+               "action": action, "action_issues": issues, "reason": reason, "model": self.model,
+               "settings": dict(self.settings), "prompt_version": self.prompt_version,
+               "prompt_sha256": self.prompt_sha256, "message_digest": digest, "attempts": attempts,
+               "replaced_stale": path.exists(), "created_at": time.strftime("%Y-%m-%d %H:%M:%S")}
+        _write_json_atomic(path, rec)
+        with (self.out_dir.parent / "coach_diary.jsonl").open("a") as f:
+            f.write(json.dumps({k: rec[k] for k in ("trial", "after_epoch", "source", "action", "reason")}) + "\n")
+        return dict(action, reason=reason)
+
+
 def make_tuner(arm: str, seed: int, **kwargs) -> Tuner:
-    """C1/C2 take only the seed. The LLM arm also needs `out_dir` (proposals + diary) and optionally `n_trials`,
-    `client`, `model`, `tracker`, `cost_log_name`."""
+    """C1/C2 take only the seed. The LLM arms also need `out_dir` (proposals + diary) and optionally `n_trials`,
+    `client`, `model`, `tracker`, `cost_log_name`. A3's between-trial tuner is an LLMTuner (same prompt as A2); its
+    in-run coach is a separate LLMCoach passed to train_trial (scripts/run_tuner.py)."""
     if arm == "C1_random":
         return RandomTuner(seed)
     if arm == "C2_tpe":
         return TPETuner(seed)
-    if arm == LLM_ARM:
+    if arm in (LLM_ARM, COACH_ARM, HYBRID_ARM):
         if "out_dir" not in kwargs:
             raise ValueError(f"{arm} needs out_dir=<run folder> (proposals are persisted there)")
-        return LLMTuner(seed, **kwargs)
+        if arm == HYBRID_ARM:
+            return HybridTuner(seed, **kwargs)
+        return LLMTuner(seed, arm=arm, **kwargs)
     if arm.startswith("A"):
         raise NotImplementedError(f"arm {arm!r} is an exploratory LLM arm that was cut for the deadline (D19).")
     raise ValueError(f"unknown arm {arm!r}")
@@ -454,11 +656,94 @@ def _self_test() -> None:
             t2.tell(c, h["score"])
         assert [h["config"] for h in h2] == [h["config"] for h in hist], arm
     try:
-        make_tuner("A3_opus_coach", 0)
+        make_tuner("A0_opus_prior_only", 0)
     except NotImplementedError as e:
         assert "D19" in str(e)
     _self_test_llm()
+    _self_test_hybrid_and_coach()
     print("src.tuners self-test passed")
+
+
+def _self_test_hybrid_and_coach() -> None:
+    """A5 hybrid + A3 coach with a MOCKED client (no API spend)."""
+    import tempfile
+    from types import SimpleNamespace as NS
+
+    from src.budget import CostTracker
+    from src.labels import COMPETITION_TASKS
+
+    model = "au.anthropic.claude-sonnet-4-6"
+
+    def resp(text, stop="end_turn"):
+        return NS(id="msg_fake", model=model, stop_reason=stop, content=[NS(type="text", text=text)],
+                  usage=NS(input_tokens=1500, output_tokens=300, cache_read_input_tokens=0, cache_creation_input_tokens=0))
+
+    class FakeClient:
+        def __init__(self, script):
+            self.script, self.calls = list(script), []
+            self.messages = self
+
+        def create(self, **kw):
+            self.calls.append(kw)
+            if not self.script:
+                raise AssertionError("unexpected API call")
+            return self.script.pop(0)
+
+    def cfg_json(lr):
+        return json.dumps({"config": {"lr": lr, "weight_decay": 1e-4, "dropout": 0.2, "label_smoothing": 0.0,
+                                      "aug_strength": 0.5, "uncertainty_policy": "zeros"},
+                           "diagnosis": "d", "rationale": "r"})
+
+    def fake_trial(cfg, t):
+        s = 0.74 + 0.01 * math.sin(cfg["lr"] * 300)
+        return {"config": cfg, "score": s, "final_val_auroc": {k: s for k in COMPETITION_TASKS},
+                "per_epoch": [{"epoch": e, "train_loss": 0.4, "val_loss": 0.4, "val_mean_auroc": s,
+                               "train_eval_mean_auroc": s, "gap_auroc": 0.0, "gap_loss": 0.0} for e in range(1, 7)]}
+
+    with tempfile.TemporaryDirectory() as d:
+        d = Path(d)
+        tr = CostTracker(15.0, d / "c" / "x.csv", shared_glob=str(d / "c" / "*.csv"))
+        # --- A5 hybrid: trials 2-4 by the LLM (3 calls, hybrid note in the message), 5-6 by TPE (no calls) ---
+        cl = FakeClient([resp(cfg_json(0.002)), resp(cfg_json(0.004)), resp(cfg_json(0.0005))])
+        h = make_tuner(HYBRID_ARM, 2, out_dir=d / "h", n_trials=6, client=cl, model=model, tracker=tr)
+        hist = []
+        for t in range(1, 7):
+            hist.append(fake_trial(h.ask(hist), t))
+        srcs = [json.loads((d / "h" / f"proposal{t:02d}.json").read_text())["source"] for t in range(1, 7)]
+        assert srcs == ["default", "llm", "llm", "llm", "tpe", "tpe"], srcs
+        assert len(cl.calls) == 3 and HYBRID_NOTE in cl.calls[0]["messages"][0]["content"]
+        h2 = make_tuner(HYBRID_ARM, 2, out_dir=d / "h2", n_trials=6, client=FakeClient([]), model=model, tracker=tr)
+        cfg5 = h2._propose(hist[:4], 5)["config"]
+        assert cfg5 == hist[4]["config"]                                 # TPE part is a pure function of history
+        silent = FakeClient([])
+        h3 = make_tuner(HYBRID_ARM, 2, out_dir=d / "h", n_trials=6, client=silent, model=model, tracker=tr)
+        assert [h3.ask(hist[:t]) for t in range(6)] == [x["config"] for x in hist] and silent.calls == []
+        # --- A3 coach: valid action, invalid action -> no-op fields, persistence + replay, privacy ---
+        ok = json.dumps({"lr_multiplier": 0.5, "weight_decay_multiplier": 2, "dropout_delta": 0.1, "aug_delta": 0,
+                         "control": "continue", "reason": "val loss rising"})
+        bad = json.dumps({"lr_multiplier": 7, "weight_decay_multiplier": 1, "dropout_delta": 0, "aug_delta": 0,
+                          "control": "explode", "reason": "?"})
+        cc = FakeClient([resp(ok), resp(bad)])
+        coach = LLMCoach(0, d / "a3", client=cc, model=model, tracker=tr)
+        ctx = {"epoch": 2, "epochs": 6, "config": dict(DEFAULT_CONFIG), "best_epoch": 2,
+               "state": {"lr_scale": 1.0, "peak_lr": 1e-3, "weight_decay": 1e-4, "dropout": 0.2, "aug_strength": 0.5},
+               "per_epoch": [{"epoch": e, "train_loss": 0.4, "val_loss": 0.41, "val_mean_auroc": 0.7, "gap_auroc": 0.01,
+                              "val_auroc": {k: 0.7 for k in COMPETITION_TASKS}, "epoch_seconds": 11.0} for e in (1, 2)]}
+        a = coach.for_trial(1, [])(ctx)
+        assert a["lr_multiplier"] == 0.5 and a["weight_decay_multiplier"] == 2.0 and a["control"] == "continue"
+        ctx4 = dict(ctx, epoch=4, per_epoch=ctx["per_epoch"] + [dict(ctx["per_epoch"][0], epoch=e) for e in (3, 4)])
+        b = coach.for_trial(1, [])(ctx4)
+        assert b["lr_multiplier"] == 1.0 and b["control"] == "continue"      # invalid values -> no-op
+        rec4 = json.loads((d / "a3" / "coach" / "trial01_ep4.json").read_text())
+        assert len(rec4["action_issues"]) == 2
+        replay = LLMCoach(0, d / "a3", client=FakeClient([]), model=model, tracker=tr)
+        assert replay.for_trial(1, [])(ctx)["lr_multiplier"] == 0.5          # replayed, no API call
+        msg = cc.calls[0]["messages"][0]["content"].lower()
+        for word in ("seconds", "seed", "sealed", "audit", "patient", "path"):
+            assert word not in msg, word
+        kw = cc.calls[0]
+        assert kw["output_config"]["effort"] == "low" and kw["output_config"]["format"]["schema"] == COACH_SCHEMA
+    print("src.tuners hybrid + coach self-test passed (mocked client, no API spend)")
 
 
 def _self_test_llm() -> None:

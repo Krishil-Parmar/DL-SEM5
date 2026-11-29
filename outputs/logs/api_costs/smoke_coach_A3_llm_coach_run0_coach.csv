@@ -1,0 +1,5 @@
+utc,model,tag,input_tokens,output_tokens,cache_read_tokens,cache_write_tokens,usd,cumulative_usd
+2026-11-29T10:00:02+00:00,au.anthropic.claude-sonnet-4-6,A3_llm_coach/run0/trial01/coach_ep2/try1,269,58,0,1157,0.006617,0.078673
+2026-11-29T10:00:15+00:00,au.anthropic.claude-sonnet-4-6,A3_llm_coach/run0/trial01/coach_ep4/try1,361,56,1157,0,0.002497,0.081170
+2026-11-29T10:00:54+00:00,au.anthropic.claude-sonnet-4-6,A3_llm_coach/run0/trial02/coach_ep2/try1,270,63,1157,0,0.002312,0.096463
+2026-11-29T10:01:07+00:00,au.anthropic.claude-sonnet-4-6,A3_llm_coach/run0/trial02/coach_ep4/try1,361,58,1157,0,0.002530,0.098993

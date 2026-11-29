@@ -52,8 +52,17 @@ Trial 1 is `DEFAULT_CONFIG` and needs no call, so a 12-trial run makes 11 calls.
 
 ---
 
-### Cut for the deadline (D19); reference only
-- **A0 (prior-only):** one call per run, no history, 11 configs up front. Separates curve-reading from prior knowledge.
+### Exploratory arms (docs/07 amendment 1, D23)
+- **A5_llm_tpe_hybrid** (`src.tuners.HybridTuner`):
+  - Trial 1 is the default. Trials 2–4 come from the LLM, with the A2 prompt and settings plus the `HYBRID_NOTE` line: "you choose only trials 2–4; TPE then uses all results".
+  - Trials 5–12 come from TPE (`make_tpe_sampler(seed)`), rebuilt from every finished trial. That is a pure function of the history, recorded with `source = "tpe"` and no API call.
+- **A3_llm_coach** (`src.tuners.LLMCoach` plus the `coach=` hook in `src.train.train_trial`):
+  - Between trials it behaves exactly like A2. Inside each trial, after epochs 2 and 4, one call with `prompts/coach_v1.md` (effort `low`, `max_tokens` 2000) returns one bounded action.
+  - Each decision is saved to `run<K>/coach/trialNN_epE.json` with a digest of the exact message, and replayed if the same situation recurs on resume.
+  - The coach sees only this trial's config, its current settings, the per-epoch curve and the latest per-finding validation AUROC.
+  - Cost so far: about $0.0035 per coach call.
+
+### Still cut (D19); reference only
+- **A0 (prior-only):** one call per run, no history, 11 configs up front.
 - **A1 (cheap tier):** the A2 protocol on a smaller model.
-- **A3 (coach):** bounded in-trial actions every 2 epochs (`COACH_ACTIONS`).
 - **A4 (Thresholdout):** `val_guarded` visible only through `src/thresholdout.py`.

@@ -65,7 +65,8 @@ E1 justifies the architecture that E2 then tunes. After E1, the architecture is 
 | `A2_llm_tuner` | Claude Sonnet 4.6 (Bedrock) reads the trial table and per-epoch curve summaries, then proposes the next config as JSON (docs/05) | **Core**, the LLM tuner |
 | `A0_opus_prior_only` | The LLM proposes all 12 configs up front and sees no results | Exploratory, **cut (D19)** |
 | `A1_haiku_tuner` | Haiku 5.5 with the A2 protocol | Exploratory, **cut (D19)** |
-| `A3_opus_coach` | A2, plus bounded in-trial adjustments every 2 epochs | Exploratory, **cut (D19)** |
+| `A3_llm_coach` | A2, plus bounded in-trial adjustments after epochs 2 and 4 (no extra epochs) | **Exploratory, active** (docs/07 amendment 1) |
+| `A5_llm_tpe_hybrid` | C2 (TPE), but its startup trials 2–4 are proposed by the LLM | **Exploratory, active** (docs/07 amendment 1) |
 | `A4_opus_thresholdout` | A2, but `val_guarded` is visible only through Thresholdout (`src/thresholdout.py`) | Exploratory, **cut (D19)** |
 
 **Repeats:**

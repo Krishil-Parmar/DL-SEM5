@@ -8,6 +8,17 @@ Format: `D<n> · date · status (Accepted / Pending / Superseded by Dx)`.
 
 ## Current decisions (read these)
 
+### D23 · 2026-11-29 · Accepted — Test two more AI-in-training ideas as exploratory arms (docs/07 amendment 1)
+The team asked to test the two most promising "AI helps training" ideas from the research (docs/03 §1–2). Both were pre-registered as an amendment before any audit number existed.
+- **A5 hybrid (LLM warm start + TPE).** The best-evidenced idea: hybrids beat pure LLM tuners in a 300-trial study. The design is a clean ablation of C2: the only change is that TPE's 3 random startup trials become LLM picks.
+- **A3 in-run coach.** Untested head to head in the literature. Sonnet adjusts LR, weight decay, dropout or augmentation, or stops or rolls back, after epochs 2 and 4, with no extra epochs. It is compared with A2, so only the coaching differs.
+
+Safeguards:
+- The headline is still the primary A2 vs C2 test.
+- The new arms are Holm-corrected with the other secondary tests.
+- A2 keeps running on the frozen commit.
+- The coach hook is inert for every other arm, verified bit-identical.
+
 ### D20 · 2026-11-29 · Accepted — LLM arm runs Claude Sonnet 4.6 on Amazon Bedrock (AWS profile VELM)
 The teammate who owns the LLM arm asked for **Amazon Bedrock** and a **Claude 4-series** model. Checked on 2026-11-29 with read-only calls:
 - **`unibucks` profile:** every Bedrock inference quota is 0 in ap-southeast-2 and us-east-1. That covers Claude Opus 4.8, 4.7 and Sonnet 4.6, and even Amazon Nova Micro, so all calls fail with "Operation not allowed".

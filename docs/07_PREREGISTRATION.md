@@ -36,4 +36,16 @@ If something must change after the freeze:
 - [ ] Audit predictions unsealed — date: ________ (only after all 6 A2 runs are complete)
 
 ## Amendments
-_(none)_
+
+### Amendment 1 · 2026-11-29 21:05 AEDT · two EXPLORATORY arms
+The team asked for these after the freeze. They were added **before any audit number existed**. If any official A2 runs had already started, they are unaffected: A2 runs the frozen commit. Nothing in the frozen table above changes: the same primary outcome, primary test, selection rule, data, seeds, trials × epochs and L4 hardware, and A2 still runs on the frozen commit `b569b77`.
+
+| Item | Value |
+|---|---|
+| Code | commit `__AMENDMENT1_COMMIT__`, which the launcher's `AMENDMENT1_REF` points to. The no-coach training path was verified **bit-identical** to the frozen commit (Apple MPS, same seed, same score to every digit). The A2 prompt render is unchanged (sha256 `729bd0b2…`) |
+| **A5_llm_tpe_hybrid** | Identical to C2 (TPE, `n_startup_trials=4`, multivariate, DEFAULT_CONFIG first) **except** that TPE's startup trials 2–4 are proposed by the LLM. It uses the same model, settings and system prompt as A2, plus one note line, `HYBRID_NOTE` (sha256 `f0953d43b7bf64304f91c7bf9c7ad739fbd59e8b126b191d5d5163035e49c2fa`). TPE, rebuilt from every finished trial, proposes trials 5–12 |
+| **A3_llm_coach** | A2's between-trial tuner, plus an in-run coach called after epochs 2 and 4 of each 6-epoch trial: `prompts/coach_v1.md` (sha256 `9b1d00e4f0ff534ef406c931278d3716f17566d56784b5912eddb8d89e00ae8a`), `COACH_SCHEMA` (sha256 `b55037a7fa8ef71f6aff839756e41be2edeb23de20a0541b6279260f388c4b74`), adaptive thinking, effort `low`, `max_tokens` 2000.<br>Actions (`COACH_ACTIONS`): LR ×{0.5, 1, 2}, weight decay ×{0.5, 1, 2}, dropout ±0.1, augmentation ±0.2, continue / stop / rollback_to_best. All are clipped to SEARCH_SPACE bounds.<br>**No extra epochs:** a stopped trial scores its last epoch; a rollback reloads the best epoch's weights and optimiser state and keeps training. If the coach fails twice, the action is a no-op |
+| Runs | 6 paired runs each (run *K* uses the frozen seeds), on an NVIDIA L4, queued **after** all 6 A2 runs. The analysis includes every complete run present when the audit is unsealed, with a minimum of 3. This rule is set now, not after seeing results |
+| Tests (exploratory) | A5 vs C2 audit AUROC (does an LLM warm start help Bayesian optimisation?), and A3 vs A2 audit AUROC (does in-run coaching help?). Both use the runs the two arms share: exact Wilcoxon plus a bootstrap CI, **Holm-corrected together with the 3 secondary tests (5 tests)**. They are reported as exploratory and **cannot change the headline wording**, which follows the primary A2 − C2 test only |
+| Budget | Inside the same US$15 cap. Expected extra spend is about $3 (measured: about $0.016 per tuner call and $0.0035 per coach call) |
+

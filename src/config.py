@@ -90,11 +90,14 @@ CORE_ARMS = {
     "A2_llm_tuner": "LLM: Claude Sonnet 4.6 (Amazon Bedrock) reads the trial history + training curves and "
                     "proposes the next config (D20; was 'A2_opus_tuner' before the freeze)",
 }
-EXPLORATORY_ARMS = {  # CUT for the deadline (D19); names kept for reference only - not implemented
-    "A0_opus_prior_only": "Control: Opus proposes all 12 configs up front, seeing NO results (isolates curve-reading)",
-    "A1_haiku_tuner": "LLM: Claude Haiku 5.5, same protocol as A2 (cheap vs frontier)",
-    "A3_opus_coach": "LLM: A2 + Opus adjusts training every 2 epochs inside each trial (bounded actions)",
-    "A4_opus_thresholdout": "LLM: A2, but val_guarded is only visible through Thresholdout",
+EXPLORATORY_ARMS = {  # docs/07 amendment 1: run AFTER the core A2 runs, same protocol, labelled exploratory
+    "A5_llm_tpe_hybrid": "Hybrid: C2 (TPE) but its startup trials 2-4 are chosen by the LLM; TPE does 5-12",
+    "A3_llm_coach": "Coach: A2 + the LLM adjusts training inside each trial after epochs 2 and 4 (bounded actions)",
+}
+CUT_ARMS = {  # cut for the deadline (D19) - names kept for reference only, not implemented
+    "A0_opus_prior_only": "Control: LLM proposes all 12 configs up front, seeing NO results",
+    "A1_haiku_tuner": "Cheaper model tier with the A2 protocol",
+    "A4_opus_thresholdout": "A2, but val_guarded only visible through Thresholdout",
 }
 ARMS = {**CORE_ARMS, **EXPLORATORY_ARMS}
 

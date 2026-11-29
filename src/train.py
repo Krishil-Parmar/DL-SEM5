@@ -12,6 +12,7 @@ else; no metric computed on them is printed, logged or returned.
 """
 from __future__ import annotations
 
+import copy
 import json
 import math
 import os
@@ -27,7 +28,7 @@ from sklearn.metrics import roc_auc_score
 from src.data import Bundle, augment, load_bundle, normalise, training_labels
 from src.labels import COMPETITION_TASKS
 from src.models import build_model, count_params
-from src.search_space import DEFAULT_CONFIG, FIXED_TRAINING, validate_config
+from src.search_space import COACH_INTERVAL, DEFAULT_CONFIG, FIXED_TRAINING, SEARCH_SPACE, validate_config
 
 EVAL_BATCH = 512
 TRAIN_EVAL_N = 2500
@@ -107,10 +108,18 @@ def _lr_at(step: int, base_lr: float, warmup_steps: int, total_steps: int) -> fl
 def train_trial(config: dict, *, arch: str, image_size: int, seed: int, bundle: Bundle, device,
                 epochs: int = FIXED_TRAINING["epochs_per_trial"], limit_train: int | None = None,
                 sealed_path: str | os.PathLike | None = None,
-                log: Callable[[dict], None] | None = None) -> dict:
+                log: Callable[[dict], None] | None = None,
+                coach: Callable[[dict], dict] | None = None) -> dict:
     """Train one trial and return a JSON-serialisable result dict (see module docstring for the scoring rule).
 
     `log` (optional) is called with each per-epoch telemetry dict (val/train metrics only).
+
+    `coach` (optional, EXPLORATORY arm A3 only, docs/07 amendment 1): called after every COACH_INTERVAL-th epoch
+    except the last, with this trial's telemetry so far; returns one bounded action (src.search_space.COACH_ACTIONS):
+    LR / weight-decay multipliers, dropout / augmentation deltas, and continue | stop | rollback_to_best. Actions are
+    clipped to SEARCH_SPACE bounds and never add epochs (a stopped trial scores its last finished epoch; a rollback
+    reloads the best epoch's weights + optimiser state and keeps training). With `coach=None` (every other arm) the
+    code path is unchanged.
     """
     device = torch.device(device)
     if bundle.image_size != image_size:
@@ -154,6 +163,11 @@ def train_trial(config: dict, *, arch: str, image_size: int, seed: int, bundle: 
 
     per_epoch: list[dict] = []
     step = 0
+    aug_s = cfg["aug_strength"]          # coach (A3) may change these three during the trial
+    lr_scale = 1.0
+    coach_actions: list[dict] = []
+    best_state = None                    # (val_mean_auroc, epoch, model state, optimiser state) - coach rollback only
+    stopped_early = False
     for epoch in range(1, epochs + 1):
         sync(device)
         t_ep = time.time()
@@ -167,9 +181,11 @@ def train_trial(config: dict, *, arch: str, image_size: int, seed: int, bundle: 
             if len(idx) < 2:  # BatchNorm needs >= 2 samples
                 continue
             lr = _lr_at(step, cfg["lr"], warmup_steps, total_steps)
+            if coach is not None:
+                lr = lr * lr_scale
             for g in opt.param_groups:
                 g["lr"] = lr
-            xb = augment(x_tr[idx].float().unsqueeze(1) / 255.0, cfg["aug_strength"], gen)
+            xb = augment(x_tr[idx].float().unsqueeze(1) / 255.0, aug_s, gen)
             xb = (xb - bundle.mean) / bundle.std
             if cuda:
                 xb = xb.contiguous(memory_format=torch.channels_last)
@@ -214,6 +230,45 @@ def train_trial(config: dict, *, arch: str, image_size: int, seed: int, bundle: 
         if log is not None:
             log(rec)
 
+        # --- coach (exploratory arm A3 only) ------------------------------------------------------------------
+        if coach is not None:
+            if best_state is None or (math.isfinite(v_mean) and v_mean > best_state[0]):
+                best_state = (v_mean, epoch, {k: v.detach().clone() for k, v in model.state_dict().items()},
+                              copy.deepcopy(opt.state_dict()))
+            if epoch % COACH_INTERVAL == 0 and epoch < epochs:
+                state = {"lr_scale": lr_scale, "peak_lr": cfg["lr"] * lr_scale,
+                         "weight_decay": opt.param_groups[0]["weight_decay"],
+                         "dropout": next((m.p for m in model.modules() if isinstance(m, torch.nn.Dropout)), None),
+                         "aug_strength": aug_s}
+                act = coach({"epoch": epoch, "epochs": epochs, "config": dict(cfg), "state": state,
+                             "per_epoch": [dict(r) for r in per_epoch], "best_epoch": best_state[1]})
+                lr_lo, lr_hi = SEARCH_SPACE["lr"].low, SEARCH_SPACE["lr"].high
+                lr_scale = min(max(lr_scale * float(act.get("lr_multiplier", 1.0)), lr_lo / cfg["lr"]), lr_hi / cfg["lr"])
+                wd_spec = SEARCH_SPACE["weight_decay"]
+                for g in opt.param_groups:
+                    g["weight_decay"] = min(max(g["weight_decay"] * float(act.get("weight_decay_multiplier", 1.0)),
+                                                wd_spec.low), wd_spec.high)
+                for m in model.modules():
+                    if isinstance(m, torch.nn.Dropout):
+                        m.p = min(max(m.p + float(act.get("dropout_delta", 0.0)), 0.0), SEARCH_SPACE["dropout"].high)
+                aug_s = min(max(aug_s + float(act.get("aug_delta", 0.0)), 0.0), SEARCH_SPACE["aug_strength"].high)
+                control = act.get("control", "continue")
+                applied = {"after_epoch": epoch, **act, "applied": {
+                    "lr_scale": lr_scale, "weight_decay": opt.param_groups[0]["weight_decay"],
+                    "dropout": next((m.p for m in model.modules() if isinstance(m, torch.nn.Dropout)), None),
+                    "aug_strength": aug_s}}
+                if control == "rollback_to_best" and best_state is not None and best_state[1] != epoch:
+                    model.load_state_dict(best_state[2])
+                    opt.load_state_dict(best_state[3])
+                    for g in opt.param_groups:          # keep the coach's (possibly new) weight decay after reload
+                        g["weight_decay"] = applied["applied"]["weight_decay"]
+                    applied["rolled_back_to_epoch"] = best_state[1]
+                coach_actions.append(applied)
+                rec["coach_action"] = applied
+                if control == "stop":
+                    stopped_early = True
+                    break
+
     # --- sealed predictions (never scored) --------------------------------------------------------
     if sealed_path is not None:
         arrays = {}
@@ -246,6 +301,8 @@ def train_trial(config: dict, *, arch: str, image_size: int, seed: int, bundle: 
         "torch_version": torch.__version__,
         "n_params": n_params,
         "limit_train": limit_train,
+        **({"coach_actions": coach_actions, "stopped_early": stopped_early,
+            "epochs_run": len(per_epoch)} if coach is not None else {}),
     }
 
 
