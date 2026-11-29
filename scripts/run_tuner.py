@@ -1,8 +1,12 @@
-"""Run one tuning run of one conventional arm: 12 trials x 6 epochs of the CNN, tuner = random search or TPE.
+"""Run one tuning run of one arm: 12 trials x 6 epochs of the CNN, tuner = random search, TPE or the LLM (A2).
 
     python scripts/run_tuner.py --arm C2_tpe --run 0
     python scripts/run_tuner.py --arm C1_random --run 3 --device cuda
     python scripts/run_tuner.py --arm C2_tpe --run 0 --trials 3 --epochs 1 --limit-train 512 --tag _smoke   # smoke test
+    AWS_PROFILE=VELM python scripts/run_tuner.py --arm A2_llm_tuner --run 0 --trials 4 --tag pilot_a2   # LLM pilot
+
+The LLM arm (src.tuners.LLMTuner, docs/05) calls Claude Sonnet 4.6 on Amazon Bedrock before trials 2..N; every call
+goes through src.budget.CostTracker (hard cap) and every proposal is persisted before its trial trains.
 
 Fairness (docs/01 §4): run K of every arm uses tuner seed K; trial t of run K trains with seed 1000*K + t in every
 arm, so trial 1 (DEFAULT_CONFIG) is the identical experiment in all arms. Resumable: finished trial JSONs are
@@ -19,6 +23,12 @@ import time
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+try:  # local runs: LLM_PROVIDER / AWS_PROFILE / ... from .env (never overrides the real environment, e.g. Colab)
+    from dotenv import load_dotenv
+
+    load_dotenv(Path(__file__).resolve().parents[1] / ".env", override=False)
+except ImportError:
+    pass
 from src.config import PATHS, TRIALS_PER_RUN  # noqa: E402
 from src.data import load_bundle  # noqa: E402
 from src.search_space import FIXED_TRAINING  # noqa: E402
@@ -64,7 +74,7 @@ def run_summary(arm: str, run: int, history: list[dict], device: str, n_trials: 
 
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--arm", required=True, choices=["C1_random", "C2_tpe"])
+    ap.add_argument("--arm", required=True, choices=["C1_random", "C2_tpe", "A2_llm_tuner"])
     ap.add_argument("--run", type=int, required=True)
     ap.add_argument("--trials", type=int, default=TRIALS_PER_RUN)
     ap.add_argument("--device", default="auto", choices=["auto", "cuda", "mps", "cpu"])
@@ -80,7 +90,12 @@ def main() -> None:
     device = pick_device(args.device)
     arch, size = FIXED_TRAINING["architecture"], FIXED_TRAINING["image_size"]
     history = load_history(out_dir)
-    tuner = make_tuner(args.arm, args.run)
+    llm_kwargs = {}
+    if args.arm == "A2_llm_tuner":
+        tag = (args.tag or "").strip("_")
+        llm_kwargs = {"out_dir": out_dir, "n_trials": args.trials,
+                      "cost_log_name": f"{tag + '_' if tag else ''}{args.arm}_run{args.run}"}
+    tuner = make_tuner(args.arm, args.run, **llm_kwargs)
     print(f"[{args.arm} run{args.run}] device={device_label(device)} epochs={args.epochs} "
           f"limit_train={args.limit_train} resume_from={len(history)} out={out_dir}", flush=True)
     if len(history) >= args.trials:
@@ -92,6 +107,10 @@ def main() -> None:
         seed = trial_seed(args.run, t)
         cfg_s = " ".join(f"{k}={v:.3g}" if isinstance(v, float) else f"{k}={v}" for k, v in cfg.items())
         print(f"trial {t:02d}/{args.trials} seed={seed} {cfg_s}", flush=True)
+        rec = getattr(tuner, "last_record", None)
+        if rec and rec.get("source") != "default":
+            print(f"  LLM [{rec['source']}] diagnosis: {rec.get('diagnosis', '')}\n"
+                  f"  LLM rationale: {rec.get('rationale', '')}", flush=True)
         res = train_trial(cfg, arch=arch, image_size=size, seed=seed, bundle=bundle, device=device,
                           epochs=args.epochs, limit_train=args.limit_train,
                           sealed_path=out_dir / "sealed" / f"trial{t:02d}.npz",

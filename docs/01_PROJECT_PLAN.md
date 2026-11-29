@@ -2,14 +2,14 @@
 
 ## 1. The idea in one paragraph
 
-This is a **conventional deep learning project**: a CNN trained on CheXpert chest X-rays to detect 5 pathologies. Normally you tune a CNN's training hyperparameters with methods that have been standard for over a decade, namely random search and Bayesian optimisation (TPE). LLMs are now cheap; this whole study's AI spend is capped at **US$30**. So we **replace the conventional tuner with an LLM (Claude Opus 5.5) that reads the training curves and decides what to try next**. We keep *everything else identical*: data, model, search space, number of trials, epochs, seeds and starting point. Then we measure whether the CNN ends up more accurate on patients no tuner ever saw, **without overfitting the validation set**.
+This is a **conventional deep learning project**: a CNN trained on CheXpert chest X-rays to detect 5 pathologies. Normally you tune a CNN's training hyperparameters with methods that have been standard for over a decade, namely random search and Bayesian optimisation (TPE). LLMs are now cheap; this whole study's AI spend is capped at **US$15**. So we **replace the conventional tuner with an LLM (Claude Sonnet 4.6 on Amazon Bedrock; D20) that reads the training curves and decides what to try next**. We keep *everything else identical*: data, model, search space, number of trials, epochs, seeds and starting point. Then we measure whether the CNN ends up more accurate on patients no tuner ever saw, **without overfitting the validation set**.
 
 ## 2. Hypotheses (predeclared; frozen in docs/07 before any audit result is seen)
 
-- **H1 (primary).** Over 6 paired tuning runs, the config selected by the Opus tuner (A2) reaches a higher **audit mean AUROC** than the config selected by Bayesian optimisation (C2), at equal trials and equal compute.
+- **H1 (primary).** Over 6 paired tuning runs, the config selected by the LLM tuner (A2) reaches a higher **audit mean AUROC** than the config selected by Bayesian optimisation (C2), at equal trials and equal compute.
 - **H2 (overfitting).** A2's *optimism gap* is no larger than C2's. The optimism gap is the validation AUROC the tuner believed, minus the audit AUROC of the same checkpoint. Its gains must not come from fitting the validation set.
 - **H3 (mechanism, exploratory).** A2 beats a prior-only control (A0) that proposes all its configs without seeing results. Any gain therefore comes from *reading the curves*, not just from knowing CheXpert folklore.
-- **H4 (cost, exploratory).** Cheap Haiku 5.5 (A1) captures most of Opus's benefit at about 1/40 of the API cost.
+- **H4 (cost, exploratory).** *Cut for the deadline (D19).* Cheap vs frontier tiers were not compared.
 
 **Realistic expectations.**
 - Published evidence (docs/03 §1) is mixed. LLM tuners tend to win in the first 5–10 trials, and Bayesian optimisation catches up by about 12–40 trials. Our 12-trial budget is exactly where an LLM has a fair chance, but **a null or negative result is possible and still presentable**.
@@ -62,11 +62,11 @@ E1 justifies the architecture that E2 then tunes. After E1, the architecture is 
 |---|---|---|
 | `C1_random` | Random search | **Core** |
 | `C2_tpe` | Bayesian optimisation: Optuna TPE, `n_startup_trials=4`, multivariate | **Core**, the conventional baseline |
-| `A2_opus_tuner` | Opus 5.5 reads the trial table and per-epoch curve summaries, then proposes the next config as JSON (docs/05) | **Core**, the LLM tuner |
-| `A0_opus_prior_only` | Opus proposes all 12 configs up front and sees no results | Exploratory: separates curve-reading from prior knowledge |
-| `A1_haiku_tuner` | Haiku 5.5 with the A2 protocol | Exploratory: cheap vs frontier |
-| `A3_opus_coach` | A2, plus bounded in-trial adjustments every 2 epochs. Discarded epochs still count | Exploratory: in-run control |
-| `A4_opus_thresholdout` | A2, but `val_guarded` is visible only through Thresholdout (`src/thresholdout.py`) | Exploratory: overfitting guard |
+| `A2_llm_tuner` | Claude Sonnet 4.6 (Bedrock) reads the trial table and per-epoch curve summaries, then proposes the next config as JSON (docs/05) | **Core**, the LLM tuner |
+| `A0_opus_prior_only` | The LLM proposes all 12 configs up front and sees no results | Exploratory, **cut (D19)** |
+| `A1_haiku_tuner` | Haiku 5.5 with the A2 protocol | Exploratory, **cut (D19)** |
+| `A3_opus_coach` | A2, plus bounded in-trial adjustments every 2 epochs | Exploratory, **cut (D19)** |
+| `A4_opus_thresholdout` | A2, but `val_guarded` is visible only through Thresholdout (`src/thresholdout.py`) | Exploratory, **cut (D19)** |
 
 **Repeats:**
 - Core arms get **6 paired runs**.
@@ -108,17 +108,13 @@ E1 justifies the architecture that E2 then tunes. After E1, the architecture is 
 - Core work is 3 arms × 6 runs × 72 epochs, plus retrains: about 1,500 epochs. At about 30 s per epoch that is roughly 13 GPU-hours. Each exploratory arm adds about 4 GPU-hours.
 - Spread the runs across team members' Kaggle (≈30 GPU-h/week each) and Colab accounts. If epochs take more than about 60 s, shrink `train` (keeping the total ≥ 10k) before cutting repeats.
 
-**API: hard cap of US$30**, enforced by `src/budget.CostTracker`:
+**API: hard cap of US$15**, enforced by `src/budget.CostTracker`:
 
-| Item | Estimate |
+| Item | Estimate (Sonnet 4.6 on Bedrock AU, $3.30 / $16.50 per MTok) |
 |---|---|
-| A2 core (72 calls, Opus at low effort, ≤ 4k output tokens each) | ~$4–7 |
-| A0 (6 calls) | <$1 |
-| A1 Haiku (72 calls) | <$0.50 |
-| A4 | ~$4–7 |
-| A3 coach (~216 calls) | ~$9–15 |
-| Pilots | ~$3 |
-| Reserve | $5 |
+| A2 core: 6 runs x 11 calls, effort medium, max_tokens 6000 | ~$2-4 expected; worst case ~$8 |
+| Smoke + pilot (4 trials) | <$0.25 |
+| Reserve | the rest of the US$15 cap |
 
 - Compact the history in prompts (docs/05) and cache the static system prompt.
 - If the remaining budget can't cover an exploratory arm's worst case, skip that arm and say so in the reflection.

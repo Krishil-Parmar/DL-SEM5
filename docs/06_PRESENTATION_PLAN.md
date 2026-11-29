@@ -11,7 +11,7 @@ The instructor's rule: *"present using a PPT that is based on the Jupyter notebo
 > *"This is a conventional deep learning project — a CNN that detects 5 diseases on chest X-rays. Normally its
 > hyperparameters are tuned with **[Bayesian optimisation / random search]**, methods used for more than a decade.
 > But LLMs are now cheap — our entire AI spend was **$[A]**. So instead of the conventional tuner, we let an LLM
-> (**Claude Opus 5.5**) **read the training curves and decide what to try next**. With everything else kept the
+> (**Claude Sonnet 4.6**) **read the training curves and decide what to try next**. With everything else kept the
 > same — data, model, search space, number of trials, epochs and seeds — the LLM-tuned CNN scored **[B]** mean
 > AUROC on patients no tuner had ever seen, versus **[C]** for Bayesian optimisation: **[+D]** (95% CI **[E]**),
 > and it did so **without overfitting the validation set** (optimism gap **[F]** vs **[G]**). This suggests that
@@ -47,7 +47,7 @@ The instructor's rule: *"present using a PPT that is based on the Jupyter notebo
 | 9 | **Headline result:** audit AUROC per arm, paired differences with CI | 8 | 2 | 1:30 |
 | 10 | Anytime curves: best-so-far vs trials | 8 | 2 | 0:45 |
 | 11 | Overfitting check: optimism gaps, plus the Thresholdout result if run | 9 | 2 | 0:50 |
-| 12 | Cost: $ and GPU-hours per arm, Haiku vs Opus if run | 10 | 2–3 | 0:40 |
+| 12 | Cost: $ and GPU-hours per arm | 10 | 2–3 | 0:40 |
 | 13 | Critical reflection | 11 | 3 | 1:00 |
 | 14 | Conclusion: the story sentence, filled in honestly | 12 | 3 | 0:35 |
 | B | Backup: radiologist-test confirmation, exploratory arms A0/A1/A3/A4, per-task tables, pre-registration | — | — | — |

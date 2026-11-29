@@ -1,28 +1,39 @@
-# 07 — Pre-registration (fill in, then FREEZE before any audit result is seen)
+# 07 — Pre-registration (frozen before any audit result is seen)
 
-This page exists so that nobody — human or agent — can tune the *study* to the results. Once the
-"Frozen" box is signed, the items below cannot change. If something must change, add an amendment at the
-bottom with the date and reason, and treat affected results as exploratory.
+This page exists so that nobody, human or agent, can tune the *study* to its results. Once the **Frozen** box below is ticked, nothing in this table changes.
 
-| Item | Value (fill in at end of Phase 3) |
+If something must change after the freeze:
+- add an amendment at the bottom, with the date and the reason;
+- treat any affected result as exploratory.
+
+| Item | Frozen value |
 |---|---|
-| Git commit hash of frozen code + prompts | |
-| Subset & split seed, image counts per split | `SUBSET_SEED = 2026`; counts: |
-| Fixed training settings | `src/search_space.FIXED_TRAINING` at the commit above |
-| Search space & default | `src/search_space.SEARCH_SPACE`, `DEFAULT_CONFIG` at the commit above |
-| Trials × epochs per run | 12 × 6 |
-| Core arms & repeats | C1_random, C2_tpe (TPE n_startup_trials=4), A2_opus_tuner × 6 paired runs (seeds 0–5) |
-| Prompt files + versions | `prompts/tuner_system_v1.md`, … |
-| Model IDs & effort | `claude-opus-5-5`, effort low, max_tokens 4000 |
-| Selection rule | best validation mean AUROC within the arm's allowed validation view |
-| **Primary outcome** | audit mean AUROC of selected checkpoint; paired difference A2 − C2 over 6 runs; Wilcoxon signed-rank, α = 0.05, two-sided |
-| Secondary (Holm-corrected) | optimism gap; fresh-seed retrain AUROC; A2 vs C1; radiologist test AUROC; exploratory arms |
-| Evaluation labels | audit: CheXpert labeller, uncertain → 0; test: radiologist majority, study-level (max over views) |
-| Exploratory arms planned | A0, A1, A4, A3 (in this order, budget permitting) |
-| What we will say if A2 is better / equal / worse | see docs/06 §2 — copy the chosen wording rules here |
+| Frozen code + prompt (git) | commit `__CODE_COMMIT__` on branch `phase3-llm-tuner`. The official A2 runs check out exactly this commit (`scripts/colab_runner.ipynb`, `GIT_REF`) |
+| Data subset | `SUBSET_SEED = 2026`, patient-level. Manifest sha256 (path + split) `b6a8b08df5137f825301755e2aa782aef2e7bc0af0fd1ec4513045958445ace4` |
+| Split sizes (images) | train 22,000 · val_open 2,502 · val_guarded 2,500 · **audit 5,001** · official_valid 202. No patient is in more than one split |
+| Fixed training | `src/search_space.FIXED_TRAINING`: cnn4, 128 px, batch 64, AdamW, 1 warmup epoch + cosine, **6 epochs per trial**, no early stopping, no pruning. bf16 autocast and cuDNN benchmark on CUDA; no deterministic mode |
+| Search space and default | `src/search_space.SEARCH_SPACE` (6 knobs: lr, weight_decay, dropout, label_smoothing, aug_strength, uncertainty_policy) and `DEFAULT_CONFIG`, which is trial 1 in every arm |
+| Trials per run | 12 × 6 epochs |
+| Seeds | Run *K* of every arm has tuner seed *K*. Trial *t* trains with seed `1000·K + t` |
+| Core arms and repeats | `C1_random` (done) and `C2_tpe` (done; TPE with `n_startup_trials=4`, multivariate), plus **`A2_llm_tuner` × 6 runs (K = 0–5)** |
+| Hardware | **NVIDIA L4** (Colab) for every official run in every arm. C1/C2 ran on torch 2.14.1+cu130; each A2 trial records its torch version and any mismatch is reported as a limitation |
+| LLM (A2) | **Claude Sonnet 4.6** on Amazon Bedrock: `au.anthropic.claude-sonnet-4-6` via `anthropic.AnthropicBedrock`, region ap-southeast-2 (D20) |
+| LLM settings | `thinking={"type":"adaptive"}`, `effort="medium"`, `max_tokens=6000`. Structured output with `src.tuners.OUTPUT_SCHEMA` (sha256 of sorted JSON `16c3a6647cb6b0bd0d6fe67d92947b40d5c6227ece30df366308ab9ae47fe10f`). The system prompt is cached. No sampling parameters |
+| Prompt | `prompts/tuner_system_v1.md`. File sha256 `f0b8578c5dd18fc4ec885e94ff34f135fd24197b8c17b2c11b4255fcd7446d2c`; rendered with the search space, sha256 `729bd0b23957bb7aa2d376834d2b918ce37ea0171df0ae6c91b5047f6c2c97ab`. The user message is `src.tuners.build_user_message`, a whitelist of config, curve and final validation metrics |
+| LLM failures | Refusal, `max_tokens` or invalid JSON → one retry, then the incumbent config (logged as `fallback_incumbent`). A transport error or `BudgetExceeded` stops the run, which resumes from the persisted proposals |
+| API budget | Hard cap **US$15** for the whole project, across all logs in `outputs/logs/api_costs/` (D21) |
+| **Selection rule** | For each run, the trial with the best **final-epoch pooled-validation (val_open + val_guarded) mean AUROC** over the 5 tasks. Ties go to the earliest trial; failed (NaN) trials are never selected |
+| **Primary outcome** | **Audit mean AUROC** (5 tasks, image level, labeller labels with uncertain → 0) of each run's selected trial, taken from its sealed predictions |
+| **Primary test** | The paired difference **A2 − C2** over runs 0–5. Exact two-sided **Wilcoxon** signed-rank test, α = 0.05. **95% CI** = percentile bootstrap over the 6 paired differences (10,000 resamples, seed 0). The t-interval is reported as a robustness check |
+| Evaluation noise | Patient-cluster bootstrap of the audit split (1,000 resamples, seed 0, the same resample for every arm and run), reported separately from the spread between runs |
+| Secondary tests (exploratory, Holm across the 3) | (1) A2 vs C1 audit AUROC; (2) A2 vs C2 **optimism gap** (selected validation AUROC − audit AUROC of the same model); (3) A2 vs C2 **official_valid** mean AUROC (radiologist labels, 202 images) |
+| Descriptive only | Anytime curves (the validation-selected incumbent after each trial, scored on audit), per-task AUROC, train–validation gap, API $, GPU hours |
+| Cut (D19) | Exploratory arms A0, A1, A3 and A4; fresh-seed retrains; the pretrained DenseNet reference |
+| Wording | docs/06 §2, generated by notebook §12: **"better"** only if CI low > 0 and p < 0.05; **"worse"** only if CI high < 0 and p < 0.05; otherwise **"similar / did not clearly beat"**. With n = 6 the smallest possible p is 0.031, which needs all 6 runs to go the same way |
+| Pilot | Tag `pilot_a2`: 4 trials on an Apple M3, validation only. Never reported |
 
-- [ ] **Frozen** — date: ________ signed by (team members): ________________
-- [ ] Audit predictions unsealed — date: ________ (only after all core runs are complete)
+- [ ] **Frozen** — date: ________ · frozen by: ________
+- [ ] Audit predictions unsealed — date: ________ (only after all 6 A2 runs are complete)
 
 ## Amendments
 _(none)_

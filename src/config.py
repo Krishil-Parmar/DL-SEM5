@@ -61,7 +61,8 @@ class Paths:
 
 PATHS = Paths(
     data=Path(os.environ.get("DL_GP_DATA_DIR") or REPO_ROOT / "data"),
-    outputs=REPO_ROOT / "outputs",
+    # DL_GP_OUTPUTS_DIR lets a git clone of a branch (e.g. on Colab) write into the shared outputs/ on Drive
+    outputs=Path(os.environ.get("DL_GP_OUTPUTS_DIR") or REPO_ROOT / "outputs"),
 )
 
 # --- Data (decision D14): patient-level subset of CheXpert frontal images; >= 10k samples (course rule) ---
@@ -81,14 +82,15 @@ REPEATS = 6                # paired tuning runs per CORE arm (seeds 0-5; run i o
 FRESH_SEED_RETRAINS = 2    # selected config of each run is retrained with 2 new seeds -> separates luck from tuning
 BOOTSTRAP_RESAMPLES = 1000 # patient-cluster bootstrap on the audit split
 
-PRIMARY_COMPARISON = ("A2_opus_tuner", "C2_tpe")   # the ONE predeclared confirmatory test (docs/07)
+PRIMARY_COMPARISON = ("A2_llm_tuner", "C2_tpe")   # the ONE predeclared confirmatory test (docs/07)
 
 CORE_ARMS = {
     "C1_random": "Conventional: random search",
     "C2_tpe": "Conventional: Bayesian optimisation (Optuna TPE, n_startup_trials=4)",
-    "A2_opus_tuner": "LLM: Claude Opus 5.5 reads the trial history + training curves and proposes the next config",
+    "A2_llm_tuner": "LLM: Claude Sonnet 4.6 (Amazon Bedrock) reads the trial history + training curves and "
+                    "proposes the next config (D20; was 'A2_opus_tuner' before the freeze)",
 }
-EXPLORATORY_ARMS = {  # run only if core is finished; label as exploratory (Holm-corrected) in results
+EXPLORATORY_ARMS = {  # CUT for the deadline (D19); names kept for reference only - not implemented
     "A0_opus_prior_only": "Control: Opus proposes all 12 configs up front, seeing NO results (isolates curve-reading)",
     "A1_haiku_tuner": "LLM: Claude Haiku 5.5, same protocol as A2 (cheap vs frontier)",
     "A3_opus_coach": "LLM: A2 + Opus adjusts training every 2 epochs inside each trial (bounded actions)",
@@ -96,7 +98,8 @@ EXPLORATORY_ARMS = {  # run only if core is finished; label as exploratory (Holm
 }
 ARMS = {**CORE_ARMS, **EXPLORATORY_ARMS}
 
-# --- LLM API (decision D11/D14) ---
-HAIKU_MODEL = "claude-haiku-5-5"   # $0.10 / $0.50 per MTok (verified 2026-11-28)
-OPUS_MODEL = "claude-opus-5-5"     # $4 / $20 per MTok; thinking cannot be disabled (use effort="low")
-API_BUDGET_USD = 30.0              # HARD cap for the whole project (set by the project lead) - see src/budget.py
+# --- LLM API (decisions D11, D14, D20) ---
+# The A2 model/provider live in src/llm_client.py (Bedrock `au.anthropic.claude-sonnet-4-6`, AWS profile VELM locally).
+HAIKU_MODEL = "claude-haiku-5-5"   # (exploratory arms, cut) $0.10 / $0.50 per MTok
+OPUS_MODEL = "claude-opus-5-5"     # (not available on the team's Bedrock accounts - D20)
+API_BUDGET_USD = 15.0              # HARD cap for the whole project (lowered from US$30 by the team, 2026-11-29) - see src/budget.py

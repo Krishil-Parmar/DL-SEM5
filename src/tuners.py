@@ -4,19 +4,25 @@ A tuner proposes the next config from the finished-trial history; the training l
 changes when a new tuner is added. `history` is the list of finished trial dicts as returned by
 `src.train.train_trial` (each has at least "config" and "score"; "per_epoch" holds the training curves).
 
-To add the LLM tuner (arms A*), subclass `Tuner` and register it in `make_tuner` (docs/05). It must start from
-DEFAULT_CONFIG as trial 1 and stay inside SEARCH_SPACE like every other arm.
+The LLM tuner (arm A2_llm_tuner, `LLMTuner` below, docs/05) starts from DEFAULT_CONFIG as trial 1 and stays inside
+SEARCH_SPACE like every other arm.
 
 Resume: `ask(history)` is a pure function of (seed, history): rebuilding a tuner from the finished trials and
-asking again continues the same sequence an uninterrupted run would have produced.
+asking again continues the same sequence an uninterrupted run would have produced. The LLM is not deterministic,
+so LLMTuner persists every proposal (config + raw response) BEFORE the trial trains, and replays it on resume.
 """
 from __future__ import annotations
 
+import hashlib
+import json
 import math
+import os
 import random
+import time
+from pathlib import Path
 
-from src.search_space import DEFAULT_CONFIG, SEARCH_SPACE, Choice, Float, Int, make_tpe_sampler, sample_random, \
-    suggest_optuna
+from src.search_space import DEFAULT_CONFIG, SEARCH_SPACE, Choice, Float, Int, describe_space, make_tpe_sampler, \
+    sample_random, suggest_optuna, validate_config
 
 
 class Tuner:
@@ -139,15 +145,284 @@ class TPETuner(Tuner):
         self._n_told += 1
 
 
-def make_tuner(arm: str, seed: int) -> Tuner:
+# ---------------------------------------------------------------------------------------------------------------
+# A2: the LLM tuner (docs/05). The LLM sees ONLY hyperparameters + aggregate train/validation metrics.
+# ---------------------------------------------------------------------------------------------------------------
+LLM_ARM = "A2_llm_tuner"
+PROMPT_PATH = Path(__file__).resolve().parents[1] / "prompts" / "tuner_system_v1.md"
+# Frozen in docs/07. Sonnet 4.6: adaptive thinking (must be set explicitly) + effort; max_tokens covers thinking.
+LLM_SETTINGS = {"thinking": "adaptive", "effort": "medium", "max_tokens": 6000}
+
+OUTPUT_SCHEMA = {
+    "type": "object",
+    "properties": {
+        "config": {
+            "type": "object",
+            "properties": {
+                "lr": {"type": "number"},
+                "weight_decay": {"type": "number"},
+                "dropout": {"type": "number"},
+                "label_smoothing": {"type": "number"},
+                "aug_strength": {"type": "number"},
+                "uncertainty_policy": {"type": "string", "enum": ["zeros", "ones", "ignore"]},
+            },
+            "required": ["lr", "weight_decay", "dropout", "label_smoothing", "aug_strength", "uncertainty_policy"],
+            "additionalProperties": False,
+        },
+        "diagnosis": {"type": "string"},
+        "rationale": {"type": "string"},
+    },
+    "required": ["config", "diagnosis", "rationale"],
+    "additionalProperties": False,
+}
+
+
+def _sha256(text: str) -> str:
+    return hashlib.sha256(text.encode()).hexdigest()
+
+
+def render_system_prompt(path: Path = PROMPT_PATH) -> str:
+    """The frozen prompt file with the search space filled in from src/search_space.py (so they cannot drift)."""
+    return Path(path).read_text().replace("{{SEARCH_SPACE}}", describe_space())
+
+
+def _r(x, nd: int = 4):
+    if x is None:
+        return None
+    x = float(x)
+    return round(x, nd) if math.isfinite(x) else None
+
+
+def history_for_llm(history: list[dict]) -> list[dict]:
+    """WHITELIST of what the LLM may see per finished trial: config + aggregate train/val metrics.
+    Never: seeds, paths, devices, timings, sealed/audit/official predictions or any data."""
+    out = []
+    for i, h in enumerate(history, 1):
+        pe = h.get("per_epoch") or []
+        last = pe[-1] if pe else {}
+        out.append({
+            "trial": i,
+            "config": {k: (_r(v, 6) if isinstance(v, float) else v) for k, v in h["config"].items() if k in SEARCH_SPACE},
+            "curve": [[int(e["epoch"]), _r(e.get("train_loss")), _r(e.get("val_loss")), _r(e.get("val_mean_auroc"))]
+                      for e in pe],
+            "final": {
+                "val_mean_auroc": _r(h.get("score")),
+                "val_auroc": {str(t): _r(v) for t, v in (h.get("final_val_auroc") or {}).items()},
+                "train_eval_mean_auroc": _r(last.get("train_eval_mean_auroc")),
+                "gap_auroc": _r(last.get("gap_auroc")),
+                "gap_loss": _r(last.get("gap_loss")),
+            },
+        })
+    return out
+
+
+def build_user_message(history: list[dict], trial: int, n_trials: int) -> str:
+    hist = history_for_llm(history)
+    scored = [(h["final"]["val_mean_auroc"], -h["trial"]) for h in hist if h["final"]["val_mean_auroc"] is not None]
+    best = max(scored) if scored else None
+    payload = {
+        "trials_total": n_trials,
+        "trials_finished": len(hist),
+        "next_trial": trial,
+        "trials_remaining_including_next": n_trials - trial + 1,
+        "best_so_far": None if best is None else {"trial": -best[1], "val_mean_auroc": best[0]},
+        "history": hist,
+    }
+    return ("Results so far (JSON):\n" + json.dumps(payload, sort_keys=True, separators=(",", ":"))
+            + f"\n\nPropose the configuration for trial {trial} of {n_trials}.")
+
+
+def incumbent_config(history: list[dict]) -> dict:
+    """Best finished config so far (ties -> earliest); DEFAULT_CONFIG if nothing scored."""
+    best, best_score = None, -math.inf
+    for h in history:
+        s = h.get("score")
+        if s is not None and math.isfinite(s) and s > best_score:
+            best, best_score = h["config"], s
+    return dict(best if best is not None else DEFAULT_CONFIG)
+
+
+def _write_json_atomic(path: Path, obj) -> None:
+    tmp = path.with_suffix(path.suffix + ".tmp")
+    tmp.write_text(json.dumps(obj, indent=2))
+    os.replace(tmp, path)
+
+
+def _parse_response(resp) -> tuple[dict | None, str | None, str, str]:
+    """(parsed JSON or None, error or None, raw text, thinking summary)."""
+    blocks = list(getattr(resp, "content", []) or [])
+    text = next((b.text for b in blocks if getattr(b, "type", None) == "text"), "")
+    thinking = "\n".join((getattr(b, "thinking", "") or "") for b in blocks if getattr(b, "type", None) == "thinking")
+    stop = getattr(resp, "stop_reason", None)
+    if stop in ("refusal", "max_tokens"):
+        return None, f"stop_reason={stop}", text, thinking
+    try:
+        data = json.loads(text)
+    except (json.JSONDecodeError, TypeError):
+        return None, "invalid_json", text, thinking
+    if not isinstance(data, dict) or not isinstance(data.get("config"), dict):
+        return None, "missing_config", text, thinking
+    return data, None, text, thinking
+
+
+class LLMTuner(Tuner):
+    """A2: before each trial t >= 2, one LLM call proposes the config from the finished-trial history (docs/05).
+
+    Trial 1 = DEFAULT_CONFIG (no call). Each proposal is written to `out_dir/proposalNN.json` BEFORE training and
+    replayed on resume (no new API call); a replayed proposal must match the history it was made from (digest).
+    Failures: refusal / max_tokens / unparsable JSON -> one retry, then fall back to the incumbent config (logged).
+    API/transport errors and BudgetExceeded are raised: the run stops and resumes later from the finished trials.
+    """
+
+    def __init__(self, seed: int, out_dir, *, n_trials: int | None = None, client=None, model: str | None = None,
+                 tracker=None, cost_log_name: str | None = None, prompt_path: Path = PROMPT_PATH,
+                 settings: dict | None = None, arm: str = LLM_ARM):
+        from src.config import TRIALS_PER_RUN
+
+        self.seed = seed
+        self.arm = arm
+        self.out_dir = Path(out_dir)
+        self.out_dir.mkdir(parents=True, exist_ok=True)
+        self.n_trials = int(n_trials or TRIALS_PER_RUN)
+        self._client = client
+        self.model = model
+        self._tracker = tracker
+        self.cost_log_name = cost_log_name or f"{arm}_run{seed}"
+        self.system_prompt = render_system_prompt(prompt_path)
+        self.prompt_version = Path(prompt_path).stem
+        self.prompt_sha256 = _sha256(self.system_prompt)
+        self.settings = {**LLM_SETTINGS, **(settings or {})}
+        self.n_api_calls = 0
+        self.last_record: dict | None = None
+
+    # -- plumbing -------------------------------------------------------------------------------------------------
+    def _client_and_model(self):
+        from src.llm_client import make_client, model_id
+
+        if self.model is None:
+            self.model = model_id()
+        if self._client is None:
+            self._client = make_client()
+        return self._client, self.model
+
+    @property
+    def tracker(self):
+        if self._tracker is None:
+            from src.budget import CostTracker
+            from src.config import API_BUDGET_USD, PATHS
+
+            d = PATHS.logs / "api_costs"
+            self._tracker = CostTracker(API_BUDGET_USD, d / f"{self.cost_log_name}.csv", shared_glob=str(d / "*.csv"))
+        return self._tracker
+
+    def _proposal_path(self, t: int) -> Path:
+        return self.out_dir / f"proposal{t:02d}.json"
+
+    def _ensure_diary(self, rec: dict) -> None:
+        path = self.out_dir / "diary.jsonl"
+        done = set()
+        if path.exists():
+            for line in path.read_text().splitlines():
+                try:
+                    done.add(json.loads(line)["trial"])
+                except (json.JSONDecodeError, KeyError):
+                    pass
+        if rec["trial"] in done:
+            return
+        entry = {k: rec.get(k) for k in ("trial", "source", "config", "diagnosis", "rationale", "model",
+                                         "prompt_version", "created_at")}
+        with path.open("a") as f:
+            f.write(json.dumps(entry) + "\n")
+
+    def _call(self, user: str, tag: str):
+        from src.budget import estimate_usd
+
+        client, model = self._client_and_model()
+        est_in = (len(self.system_prompt) + len(user)) // 3 + 100          # chars/3 over-estimates tokens
+        self.tracker.check_before(estimate_usd(model, est_in, self.settings["max_tokens"]))   # worst case
+        resp = client.messages.create(
+            model=model,
+            max_tokens=self.settings["max_tokens"],
+            system=[{"type": "text", "text": self.system_prompt, "cache_control": {"type": "ephemeral"}}],
+            messages=[{"role": "user", "content": user}],
+            thinking={"type": self.settings["thinking"]},
+            output_config={"effort": self.settings["effort"],
+                           "format": {"type": "json_schema", "schema": OUTPUT_SCHEMA}},
+        )
+        self.n_api_calls += 1
+        u = resp.usage
+        usd = self.tracker.add(model, int(u.input_tokens), int(u.output_tokens),
+                               int(getattr(u, "cache_read_input_tokens", 0) or 0),
+                               int(getattr(u, "cache_creation_input_tokens", 0) or 0), tag=tag)
+        usage = {"input_tokens": int(u.input_tokens), "output_tokens": int(u.output_tokens),
+                 "cache_read_input_tokens": int(getattr(u, "cache_read_input_tokens", 0) or 0),
+                 "cache_creation_input_tokens": int(getattr(u, "cache_creation_input_tokens", 0) or 0)}
+        return resp, usage, usd
+
+    def _base_record(self, t: int, source: str, config: dict, digest: str | None) -> dict:
+        return {"arm": self.arm, "run": self.seed, "trial": t, "source": source, "config": config,
+                "model": self.model, "settings": dict(self.settings), "prompt_version": self.prompt_version,
+                "prompt_sha256": self.prompt_sha256, "history_digest": digest, "attempts": [],
+                "created_at": time.strftime("%Y-%m-%d %H:%M:%S")}
+
+    # -- Tuner interface ----------------------------------------------------------------------------------------
+    def ask(self, history: list[dict]) -> dict:
+        t = len(history) + 1
+        path = self._proposal_path(t)
+        if path.exists():                                   # resume: replay, never re-call the API
+            rec = json.loads(path.read_text())
+            if t > 1 and rec.get("history_digest") != _sha256(build_user_message(history, t, self.n_trials)):
+                raise RuntimeError(f"{path} was proposed from a different history than the finished trials now on "
+                                   "disk; refusing to replay or re-propose silently. Stop and ask a human.")
+            self._ensure_diary(rec)
+            self.last_record = rec
+            return dict(rec["config"])
+
+        if t == 1:
+            rec = self._base_record(t, "default", dict(DEFAULT_CONFIG), None)
+        else:
+            rec = self._propose(history, t)
+        _write_json_atomic(path, rec)                       # persisted BEFORE the trial trains
+        self._ensure_diary(rec)
+        self.last_record = rec
+        return dict(rec["config"])
+
+    def _propose(self, history: list[dict], t: int) -> dict:
+        user = build_user_message(history, t, self.n_trials)
+        digest = _sha256(user)
+        attempts = []
+        for attempt in (1, 2):
+            resp, usage, usd = self._call(user, tag=f"{self.arm}/run{self.seed}/trial{t:02d}/try{attempt}")
+            data, err, text, thinking = _parse_response(resp)
+            attempts.append({"attempt": attempt, "response_id": getattr(resp, "id", None),
+                             "stop_reason": getattr(resp, "stop_reason", None), "error": err, "usage": usage,
+                             "usd": round(usd, 6), "raw_text": text, "thinking_summary": thinking[:8000]})
+            if data is not None:
+                cfg, issues = validate_config(data["config"])
+                rec = self._base_record(t, "llm", cfg, digest)
+                rec.update(raw_config=data["config"], config_issues=issues,
+                           diagnosis=str(data.get("diagnosis", ""))[:1000],
+                           rationale=str(data.get("rationale", ""))[:1000], attempts=attempts)
+                return rec
+        rec = self._base_record(t, "fallback_incumbent", incumbent_config(history), digest)
+        rec.update(config_issues=[], diagnosis="", attempts=attempts,
+                   rationale="LLM failed twice (see attempts); repeating the incumbent config per docs/05.")
+        return rec
+
+
+def make_tuner(arm: str, seed: int, **kwargs) -> Tuner:
+    """C1/C2 take only the seed. The LLM arm also needs `out_dir` (proposals + diary) and optionally `n_trials`,
+    `client`, `model`, `tracker`, `cost_log_name`."""
     if arm == "C1_random":
         return RandomTuner(seed)
     if arm == "C2_tpe":
         return TPETuner(seed)
+    if arm == LLM_ARM:
+        if "out_dir" not in kwargs:
+            raise ValueError(f"{arm} needs out_dir=<run folder> (proposals are persisted there)")
+        return LLMTuner(seed, **kwargs)
     if arm.startswith("A"):
-        raise NotImplementedError(
-            f"arm {arm!r} is an LLM-tuner arm: the LLM tuner plugs in here (see docs/05_LLM_TUNER_SPEC.md). "
-            "Subclass src.tuners.Tuner, route calls through src.budget.CostTracker, and register it in make_tuner.")
+        raise NotImplementedError(f"arm {arm!r} is an exploratory LLM arm that was cut for the deadline (D19).")
     raise ValueError(f"unknown arm {arm!r}")
 
 
@@ -179,10 +454,123 @@ def _self_test() -> None:
             t2.tell(c, h["score"])
         assert [h["config"] for h in h2] == [h["config"] for h in hist], arm
     try:
-        make_tuner("A2_opus_tuner", 0)
+        make_tuner("A3_opus_coach", 0)
     except NotImplementedError as e:
-        assert "docs/05" in str(e)
+        assert "D19" in str(e)
+    _self_test_llm()
     print("src.tuners self-test passed")
+
+
+def _self_test_llm() -> None:
+    """LLMTuner with a MOCKED client (no API spend): parsing, clipping, retry/fallback, resume replay, costs, privacy."""
+    import csv
+    import tempfile
+    from types import SimpleNamespace as NS
+
+    from src.budget import BudgetExceeded, CostTracker
+    from src.labels import COMPETITION_TASKS
+
+    model = "au.anthropic.claude-sonnet-4-6"
+
+    def resp(text, stop="end_turn", thinking="curves look fine"):
+        return NS(id="msg_fake", model=model, stop_reason=stop,
+                  content=[NS(type="thinking", thinking=thinking), NS(type="text", text=text)],
+                  usage=NS(input_tokens=3000, output_tokens=800, cache_read_input_tokens=0,
+                           cache_creation_input_tokens=0))
+
+    class FakeClient:
+        def __init__(self, script):
+            self.script, self.calls = list(script), []
+            self.messages = self
+
+        def create(self, **kw):
+            self.calls.append(kw)
+            if not self.script:
+                raise AssertionError("unexpected API call")
+            return self.script.pop(0)
+
+    def good(**cfg):
+        c = {"lr": 0.002, "weight_decay": 1e-4, "dropout": 0.3, "label_smoothing": 0.05, "aug_strength": 0.4,
+             "uncertainty_policy": "ones"}
+        c.update(cfg)
+        return json.dumps({"config": c, "diagnosis": "mild overfitting", "rationale": "more regularisation"})
+
+    def fake_trial(cfg, t):
+        score = 0.74 + 0.001 * t
+        return {"config": cfg, "config_issues": [], "score": score, "seed": 1000 + t, "device": "cuda",
+                "total_seconds": 99.0, "final_val_auroc": {k: score for k in COMPETITION_TASKS},
+                "per_epoch": [{"epoch": e, "train_loss": 0.5 - 0.01 * e, "val_loss": 0.45, "val_mean_auroc": score,
+                               "train_eval_mean_auroc": score + 0.02, "gap_auroc": 0.02, "gap_loss": 0.01,
+                               "epoch_seconds": 11.0, "val_open_mean_auroc": score} for e in range(1, 7)]}
+
+    with tempfile.TemporaryDirectory() as d:
+        d = Path(d)
+        log = d / "costs" / "A2_run0.csv"
+        tracker = CostTracker(15.0, log, shared_glob=str(d / "costs" / "*.csv"))
+        script = [resp(good(lr=5.0)),                                  # trial 2: lr out of range -> clipped
+                  resp("not json at all"), resp(good(dropout=0.1)),     # trial 3: bad JSON, retry succeeds
+                  resp("", stop="refusal"), resp("{}", stop="max_tokens")]   # trial 4: two failures -> fallback
+        client = FakeClient(script)
+        tuner = make_tuner(LLM_ARM, 0, out_dir=d / "run0", n_trials=4, client=client, model=model, tracker=tracker)
+        hist = []
+        for t in range(1, 5):
+            cfg = tuner.ask(hist)
+            hist.append(fake_trial(cfg, t))
+        assert hist[0]["config"] == DEFAULT_CONFIG and len(client.calls) == 5
+        assert hist[1]["config"]["lr"] == 3e-2                         # clipped into SEARCH_SPACE
+        p2 = json.loads((d / "run0" / "proposal02.json").read_text())
+        assert p2["source"] == "llm" and any("clipped" in i for i in p2["config_issues"]) and p2["raw_config"]["lr"] == 5.0
+        p3 = json.loads((d / "run0" / "proposal03.json").read_text())
+        assert p3["attempts"][0]["error"] == "invalid_json" and hist[2]["config"]["dropout"] == 0.1
+        p4 = json.loads((d / "run0" / "proposal04.json").read_text())
+        assert p4["source"] == "fallback_incumbent" and hist[3]["config"] == hist[2]["config"]   # incumbent = trial 3
+        # request shape: cached system prompt, structured output, effort, adaptive thinking, no sampling params
+        kw = client.calls[0]
+        assert kw["system"][0]["cache_control"] == {"type": "ephemeral"} and kw["thinking"] == {"type": "adaptive"}
+        assert kw["output_config"]["format"]["type"] == "json_schema" and kw["output_config"]["effort"] == "medium"
+        assert not {"temperature", "top_p", "top_k"} & set(kw)
+        # privacy whitelist: only config + aggregate metrics reach the LLM
+        payload = json.loads(client.calls[-1]["messages"][0]["content"].split("\n", 1)[1].rsplit("\n\nPropose", 1)[0])
+        assert set(payload["history"][0]) == {"trial", "config", "curve", "final"}
+        msg = client.calls[-1]["messages"][0]["content"].lower()
+        for bad in ("seed", "sealed", "audit", "official", "path", "patient", "device", "seconds", "val_open", "npz"):
+            assert bad not in msg, bad
+        assert "{{" not in kw["system"][0]["text"] and "uncertainty_policy" in kw["system"][0]["text"]
+        # costs: one CSV row per API call, priced from the real usage
+        with log.open() as f:
+            rows = list(csv.DictReader(f))
+        assert len(rows) == 5 and abs(tracker.spent - 5 * (3000 * 3.30 + 800 * 16.50) / 1e6) < 1e-6
+        # resume: a fresh tuner on the same folder replays persisted proposals and makes NO API calls
+        silent = FakeClient([])
+        t2 = make_tuner(LLM_ARM, 0, out_dir=d / "run0", n_trials=4, client=silent, model=model, tracker=tracker)
+        for t in range(1, 5):
+            assert t2.ask(hist[:t - 1]) == hist[t - 1]["config"]
+        assert silent.calls == []
+        diary = [json.loads(x) for x in (d / "run0" / "diary.jsonl").read_text().splitlines()]
+        assert [e["trial"] for e in diary] == [1, 2, 3, 4]
+        # a proposal made from a different history is never silently replayed
+        changed = [dict(h) for h in hist[:2]]
+        changed[1]["score"] = 0.6
+        try:
+            t2.ask(changed)
+        except RuntimeError:
+            pass
+        else:
+            raise AssertionError("history mismatch must raise")
+        # budget: a call that could exceed the cap is blocked BEFORE it is made
+        broke = FakeClient([resp(good())])
+        t3 = make_tuner(LLM_ARM, 1, out_dir=d / "run1", n_trials=4, client=broke, model=model,
+                        tracker=CostTracker(tracker.spent + 0.01, d / "costs" / "A2_run1.csv",
+                                            shared_glob=str(d / "costs" / "*.csv")))
+        t3.ask([])                                                     # trial 1: no call needed
+        try:
+            t3.ask([fake_trial(DEFAULT_CONFIG, 1)])
+        except BudgetExceeded:
+            pass
+        else:
+            raise AssertionError("BudgetExceeded expected")
+        assert broke.calls == [] and not (d / "run1" / "proposal02.json").exists()
+    print("src.tuners LLM self-test passed (mocked client, no API spend)")
 
 
 if __name__ == "__main__":

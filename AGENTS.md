@@ -6,7 +6,7 @@ You are joining a university Deep Learning group project that is already under w
 
 This is a **conventional deep learning project**: a CNN detects 5 pathologies on CheXpert chest X-rays.
 
-The creative twist is in how the CNN gets tuned. Because LLMs are now cheap (the AI budget is **US$30 in total**), we replace the conventional hyperparameter tuner (random search or Bayesian optimisation) with an LLM: Claude Opus 5.5, which reads the training curves and decides what to try next.
+The creative twist is in how the CNN gets tuned. Because LLMs are now cheap (the AI budget is **US$15 in total**), we replace the conventional hyperparameter tuner (random search or Bayesian optimisation) with an LLM: Claude Sonnet 4.6 (on Amazon Bedrock), which reads the training curves and decides what to try next.
 
 Everything else stays identical: data, model, search space, trials, epochs and seeds. The test is whether the CNN gets more accurate on held-out patients **without overfitting the validation set**.
 
@@ -33,7 +33,7 @@ If a change would break any of these, **stop and ask the humans**.
 - **Work through the phases in order** (docs/01 §6). Phase 2 (conventional model and conventional tuners) must work, making the project submittable, **before** any LLM work starts.
 - **Enforce fairness in code.** Every arm uses `src/search_space.py`: the same `SEARCH_SPACE`, `FIXED_TRAINING`, `DEFAULT_CONFIG` as trial 1, `TRIALS_PER_RUN`, and paired seeds. Only the tuner differs.
 - **Split by patient.** Check for duplicate images across splits before freezing.
-- **Route every LLM call through `src/budget.CostTracker`.** Call `check_before` with a worst-case estimate, then `add` with the real usage. The **US$30 cap is hard.**
+- **Route every LLM call through `src/budget.CostTracker`.** Call `check_before` with a worst-case estimate, then `add` with the real usage. The **US$15 cap is hard.**
 - **Send the LLM only metrics and hyperparameters** (docs/05). Save every LLM diagnosis and rationale to the tuning diary under `outputs/tuning/`.
 - **Pilot before scaling.** Time one epoch, then run one tuning run per arm (≤ $1 of API spend for the LLM pilot), and only then the full set of repeats.
 - **Freeze docs/07** (prompts, splits, selection rule and the primary comparison) **before** anyone looks at audit numbers.
@@ -47,7 +47,7 @@ If a change would break any of these, **stop and ask the humans**.
 - ❌ Don't let any tuner (or person choosing prompts or arms) see the **audit** split or the official test set before docs/07 is frozen and all core runs are done. Never select anything by audit or test score.
 - ❌ Don't give the LLM arm advantages the conventional arms lack: no larger search space, no extra trials or epochs, no different default, no pruning that the others don't get.
 - ❌ Don't change prompts after the freeze. A change means a new version, a rerun of every affected run, and an amendment in docs/07.
-- ❌ Don't exceed US$30 of API spend, and don't bypass `CostTracker`. If you hit `BudgetExceeded`, stop and ask.
+- ❌ Don't exceed US$15 of API spend, and don't bypass `CostTracker`. If you hit `BudgetExceeded`, stop and ask.
 - ❌ Don't type numbers into slides or the notebook by hand. Don't present an exploratory arm as the headline. Never claim "many-fold" gains or "proves". Use the honest wording in docs/06 §2 whichever way the result goes.
 - ❌ Don't commit or upload data, checkpoints or `.env`. The CheXpert licence forbids redistribution.
 - ❌ Don't add new datasets, RNNs, transformers as the classifier, or experiments beyond docs/01 without asking. Scope creep breaks the 15-minute limit.
@@ -70,7 +70,8 @@ If a change would break any of these, **stop and ask the humans**.
 ## 8. Environment and tools
 - **Python and dependencies:** Python ≥ 3.10. Run `pip install -r requirements.txt` (Colab and Kaggle already have torch). Run the self-tests with `python -m src.labels`, `python -m src.search_space`, `python -m src.thresholdout` and `python -m src.budget`.
 - **Data location:** set `DL_GP_DATA_DIR` to the data folder (Drive on Colab), and copy the memmaps to local disk before training.
-- **API key:** keep it in `.env` (copy `.env.example`), and never print it.
+- **LLM credentials:** Amazon Bedrock via `AWS_PROFILE=VELM` locally; Colab Secrets (`AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `AWS_SESSION_TOKEN`) on Colab (D20). Never print or commit them.
+- **Notebook outputs embed X-ray images:** keep the `nbstripout` git filter installed and *required* in every clone (`nbstripout --install && git config filter.nbstripout.required true`).
 - **Claude API:** docs/05 lists the verified model IDs, prices, the effort rules and structured outputs. If you are Claude Code, load the `claude-api` skill before writing API code. Never guess SDK signatures.
 
 ## 9. Repo map
@@ -80,8 +81,9 @@ README.md               human overview
 docs/                   00 brief · 01 plan · 02 decisions · 03 research · 04 data · 05 LLM tuner spec ·
                         06 presentation · 07 pre-registration · STATUS
 notebooks/main.ipynb    THE deliverable notebook (section skeleton)
-src/                    config.py · labels.py · search_space.py · thresholdout.py · budget.py (all self-tested)
-scripts/                heavy/offline jobs (planned; see scripts/README.md)
+src/                    config · labels · search_space · data · models · train · tuners (C1, C2, LLMTuner) ·
+                        llm_client (Bedrock) · budget · thresholdout · chexpert_io   (most have `python -m src.X` self-tests)
+scripts/                heavy/offline jobs + colab_runner.ipynb launcher (see scripts/README.md)
 prompts/                versioned, frozen LLM prompts
 data/                   raw · interim · processed (git-ignored)
 outputs/                figures · tables · tuning (diaries, trial histories) · logs (api_costs.csv) · checkpoints (ignored)

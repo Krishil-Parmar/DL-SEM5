@@ -8,6 +8,35 @@ Format: `D<n> · date · status (Accepted / Pending / Superseded by Dx)`.
 
 ## Current decisions (read these)
 
+### D20 · 2026-11-29 · Accepted — LLM arm runs Claude Sonnet 4.6 on Amazon Bedrock (AWS profile VELM)
+The teammate who owns the LLM arm asked for **Amazon Bedrock** and a **Claude 4-series** model. Checked on 2026-11-29 with read-only calls:
+- **`unibucks` profile:** every Bedrock inference quota is 0 in ap-southeast-2 and us-east-1. That covers Claude Opus 4.8, 4.7 and Sonnet 4.6, and even Amazon Nova Micro, so all calls fail with "Operation not allowed".
+- **`VELM` profile:** only **Claude Sonnet 4.6** has quota: 6M tokens/min and 50 requests/min through the `au.` and `global.` profiles. Opus 4.8 and 4.7 have 0.
+- **Decision:** model `au.anthropic.claude-sonnet-4-6`, the AU geo inference profile, so requests are processed in Australia. Client: `anthropic.AnthropicBedrock` in ap-southeast-2. The Mantle client rejected `au.*` IDs with a 404.
+
+This supersedes "Claude Opus 5.5" in D5, D11 and D13. The arm ID changed from `A2_opus_tuner` to **`A2_llm_tuner`**. All of this happened **before the freeze**; no official LLM run had been made.
+
+**For the reflection slide:** the tuner is a mid-tier model, not a frontier one. A null result says "Sonnet 4.6 at medium effort didn't beat TPE", not that "LLMs can't".
+
+### D21 · 2026-11-29 · Accepted — AI budget lowered to US$15 (hard cap)
+The team lowered the cap from US$30 (D14) to **US$15** (`src/config.API_BUDGET_USD`).
+- **Enforcement:** every call goes through `src/budget.CostTracker`. Each process writes its own CSV in `outputs/logs/api_costs/`, and every check re-sums all of them, so parallel Colab runs share one cap.
+- **Expected spend:** about $2–4 for 66 official calls, from a measured $0.016 for the first call.
+- **Bedrock price:** assumed to be $3.30/$16.50 per MTok (first-party price + 10%). Verify against the AWS bill.
+
+### D22 · 2026-11-29 · Accepted — A2 protocol details (frozen in docs/07)
+- **Settings:**
+  - adaptive thinking, effort `medium`, `max_tokens` 6000;
+  - structured JSON output;
+  - the system prompt `prompts/tuner_system_v1.md` is cached and contains no results from C1, C2 or the pilot.
+- **Privacy:** what the LLM sees is a whitelist (`history_for_llm`) of each trial's config, per-epoch curve and final metrics. It never sees data, paths, seeds or anything from the audit or official sets.
+- **Resume:** each proposal is persisted before its trial trains and replayed on resume, checked by a history digest. The API is never re-called for a persisted trial.
+- **Failures:**
+  - refusal, `max_tokens` or invalid JSON → one retry, then the incumbent config (logged);
+  - transport error or budget exceeded → the run stops and is resumed later.
+- **Hardware:** official runs use an **NVIDIA L4** on Colab, the same as C1 and C2, without deterministic mode, so the GPU noise floor is the same for every arm. Code is a pinned git checkout of the frozen commit, and results go to the shared Drive `outputs/`.
+- **Pilot:** tag `pilot_a2`, 4 trials, on the M3 Mac. Never reported.
+
 ### D11 · 2026-11-28 · Accepted — The LLM's job is to TUNE the CNN, not to label data
 The project lead's intent: a conventional DL project in which an LLM replaces the conventional hyperparameter tuner (random search or Bayesian optimisation). The LLM reads the training curves and decides what to try next. The aim is a more accurate CNN, with everything else held the same, **without overfitting**.
 
@@ -27,7 +56,7 @@ Alternatives considered earlier were radar (RAD-DAR, RadioML), wildlife and othe
 
 **Why:** a fair, single-variable comparison is the only way to say "better, with other parameters kept the same."
 
-### D14 · 2026-11-28 · Accepted — Patient-level subset of about 32k images; AI spend capped at US$30
+### D14 · 2026-11-28 · Accepted (budget part superseded by D21: US$15) — Patient-level subset of about 32k images; AI spend capped at US$30
 - The project lead set a **hard US$30 AI budget** and allowed subsetting. The subset size is driven by GPU time, since many trials are needed.
 - Splits:
   - `train` ≈ 22k

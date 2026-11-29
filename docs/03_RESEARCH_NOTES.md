@@ -60,7 +60,7 @@ Many 2026 sources are preprints, so treat their numbers as indicative.
 | Opus 5.5 (`claude-opus-5-5`) | $4 / $20 | Thinking can't be disabled; use effort "low" |
 
 - A typical tuner call is about 4–5k input tokens and up to 4k output tokens, which costs about $0.06–0.10 on Opus and under $0.003 on Haiku.
-- The project cap is **US$30** (enforced in `src/budget.py`). The breakdown is in docs/01 §7.
+- The project cap is **US$15** (enforced in `src/budget.py`). The breakdown is in docs/01 §7.
 
 ---
 

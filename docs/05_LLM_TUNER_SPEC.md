@@ -1,68 +1,59 @@
-# 05 — LLM tuner specification (arms A0–A4)
+# 05 — LLM tuner specification (arm A2_llm_tuner)
+
+Implemented in `src/tuners.py` (`LLMTuner`), `src/llm_client.py` and `prompts/tuner_system_v1.md`. Self-test: `python -m src.tuners`, which uses a mocked client and makes no API spend. Exploratory arms A0, A1, A3 and A4 were cut for the deadline (D19). They are described at the bottom for reference only.
+
+## Model and provider (D20)
+| | |
+|---|---|
+| Model | **Claude Sonnet 4.6** via **Amazon Bedrock**, AU geo inference profile `au.anthropic.claude-sonnet-4-6`. Requests are processed in Australia |
+| Client | `anthropic.AnthropicBedrock` (Bedrock runtime) in region `ap-southeast-2`. The Mantle client returned 404 for `au.*` ids |
+| Credentials | **Local:** `AWS_PROFILE=VELM`.<br>**Colab:** `AWS_ACCESS_KEY_ID` / `AWS_SECRET_ACCESS_KEY` (plus `AWS_SESSION_TOKEN` for temporary credentials) from Colab Secrets.<br>Never printed or committed |
+| Why not Opus | The team's accounts have no Bedrock quota for Opus. The `unibucks` account has zero quota for every model, and VELM has quota only for Sonnet 4.6 (6M tokens and 50 requests per minute). The team asked for a Claude 4-series model |
+| Price (assumed) | $3.30 / $16.50 per million tokens. That is first-party $3 / $15 plus about 10% for a Bedrock geo profile. Cache read $0.33, cache write 1.25× input |
+| Settings (frozen) | `thinking={"type": "adaptive"}`, `output_config.effort="medium"`, `max_tokens=6000` (includes thinking). The system prompt is cached (`cache_control`). Structured output uses `OUTPUT_SCHEMA`. No temperature, top_p or top_k |
 
 ## Privacy by design
-The LLM **only ever receives metrics and hyperparameters**. It never sees images, reports, patient IDs, file paths or any CheXpert data. That keeps us inside the dataset's no-redistribution terms. Don't break this: no sample predictions, no image statistics beyond aggregate metrics.
+The LLM **only ever receives hyperparameters and aggregate metrics**: no images, paths, patient IDs, seeds, devices or timings. It also gets nothing from the audit or official_valid splits. A whitelist in `history_for_llm()` enforces this, and the self-test checks it. Bedrock does not store or train on prompts.
 
-## What the LLM sees (A1, A2, A4): one call before each trial (11 calls per run, since trial 1 is the default)
+## One call before each of trials 2–N
+Trial 1 is `DEFAULT_CONFIG` and needs no call, so a 12-trial run makes 11 calls.
 
-1. **System prompt** (static, cached; `prompts/tuner_system_v1.md`):
-   - The task: "multi-label chest X-ray CNN, 5 pathologies, metric = mean AUROC, trained from scratch at 128 px".
-   - The fixed settings and the search space (`src.search_space.describe_space()`).
-   - The rules:
-     - stay within the bounds;
-     - aim for generalisation, not the validation score alone;
-     - watch the train–val gap.
-   - The output schema.
-2. **History** (compact; this goes in the user message). One row per finished trial:
-   - the config;
-   - val mean AUROC and per-task val AUROC (rounded to 3 decimals);
-   - for each epoch, train loss, val loss and val mean AUROC (a 6-point summary);
-   - the train−val loss gap at the final epoch;
-   - remaining trials.
-   For A4, the validation numbers are the **Thresholdout outputs** and the guarded curves are never shown.
-3. **Output.** Use structured outputs (a JSON schema), not free text:
-   ```json
-   {"config": {"lr": 0.001, "weight_decay": 0.0001, "dropout": 0.2, "label_smoothing": 0.05,
-               "aug_strength": 0.5, "uncertainty_policy": "ones"},
-    "diagnosis": "≤40 words: what the curves show (e.g. overfitting after epoch 3)",
-    "rationale": "≤40 words: why this config should generalise better"}
-   ```
-   - Pass the config through `src.search_space.validate_config`, and log any repairs.
-   - Save the diagnosis and rationale to the **tuning diary** (`outputs/tuning/<arm>/run<k>/diary.jsonl`). They become slide material.
+1. **System prompt** (`prompts/tuner_system_v1.md`; `{{SEARCH_SPACE}}` is filled in from `describe_space()`):
+   - the task, the fixed training settings and the scoring and selection rule;
+   - the meaning of each hyperparameter and each metric;
+   - generic tuning advice: diagnose under- and over-fitting, balance exploring against exploiting, treat tiny differences with caution, don't repeat configs, stay within bounds.
 
-## A0 (prior-only control)
-- **One call per run:** the same system prompt with **no history**. It returns a list of 11 configs (trials 2–12).
-- Those configs run in order with no further LLM calls.
-- If A2 does no better than A0, the gain came from prior knowledge, not from reading curves.
+   It contains **no** results from the C1/C2 runs or the pilot.
+2. **User message**: compact, sorted JSON produced by `build_user_message()`. It contains `trials_total`, `trials_finished`, `next_trial`, `trials_remaining_including_next`, `best_so_far`, and per finished trial:
+   - `config`;
+   - `curve`: for each epoch, `[epoch, train_loss, val_loss, val_mean_auroc]`;
+   - `final`: `val_mean_auroc`, per-finding `val_auroc`, `train_eval_mean_auroc`, `gap_auroc` and `gap_loss`.
+3. **Output** (structured, JSON schema): `{"config": {six hyperparameters}, "diagnosis": "...", "rationale": "..."}`.
+   - The config goes through `validate_config`, so out-of-range values are clipped and logged as `config_issues`.
+   - The diagnosis and rationale go to `outputs/tuning/A2_llm_tuner/run<K>/diary.jsonl` and become slide material.
 
-## A3 (coach, exploratory)
-- Every `COACH_INTERVAL` = 2 epochs inside a trial, a short call goes out with that trial's epoch telemetry. It returns one bounded action from `src.search_space.COACH_ACTIONS`.
-- Epochs discarded by a rollback still count toward the 6-epoch trial budget.
-- The selected "config" for A3 is the trajectory, so its fresh-seed retrain replays the logged actions.
+## Persistence and resume (protocol requirement)
+- **Persist before training.** Each proposal is written to `run<K>/proposalNN.json` before its trial trains. The file holds: the config, the raw config, the raw text, a thinking summary, usage, cost, model, settings, prompt version and sha256, and the sha256 of the exact user message (`history_digest`).
+- **Replay on resume.** `run_tuner.py` reloads the finished `trialNN.json` files. `ask()` then replays any persisted proposal and **never re-calls the API** for it, so a resumed run continues exactly where it stopped.
+- **History check.** If a persisted proposal's `history_digest` doesn't match the current history, the tuner raises an error instead of replaying or re-proposing silently.
 
-## API settings (verified 2026-11-28; recheck the docs if anything changes)
+## Failures
+- **Refusal, `max_tokens` or invalid JSON:** retry once. If that also fails, fall back to the **incumbent** config (the best so far) and record `source = "fallback_incumbent"` with both attempts.
+- **API or transport errors** (after the SDK's 4 retries), **and `BudgetExceeded`:** the error is raised and the run stops. Rerunning the launcher resumes from the last finished trial. This counts as a stoppage, not a tuning decision.
 
-| | Haiku 5.5 | Opus 5.5 |
-|---|---|---|
-| Model ID | `claude-haiku-5-5` | `claude-opus-5-5` |
-| Price ($/MTok, in/out) | 0.10 / 0.50 | 4 / 20 |
-| Thinking | Default on; set effort `"low"` | **Cannot be disabled.** Use `output_config.effort = "low"` |
-| `max_tokens` | 2,000 | 4,000 (includes thinking; caps worst-case cost) |
-
-- **Structured outputs:** use `output_config.format`. Forced `tool_choice` returns a 400 error on Opus 5.5, and assistant prefill is not supported.
-- **Removed parameters:** don't send `temperature`, `top_p` or `top_k`.
-- **Prompt caching:** cache the static system prompt.
-- **Batch API:** not used here, because the loop is sequential.
-- **Cost logging:** every call goes through `src.budget.CostTracker`:
-  - before the call, run `check_before(worst-case estimate)`;
-  - after the call, run `add(...)` with the real `usage` fields.
-  The **US$30 cap is hard**.
-- **Failures:** handle `stop_reason` values `refusal` and `max_tokens`. If a call fails twice, fall back to repeating the incumbent config and log the fallback. Don't retry endlessly.
-- **SDK usage:** if you are Claude Code, load the `claude-api` skill before writing any API code, and never guess SDK signatures.
+## Cost control
+- Every call goes through `src.budget.CostTracker`. `check_before` uses a worst case: input estimated as characters/3, output as `max_tokens`. `add` then records the real usage.
+- Each process writes its own CSV in `outputs/logs/api_costs/`. Every check re-sums **all** those CSVs, so 3 parallel Colab runs share the single **US$15 hard cap**.
+- **Measured** in the smoke test: $0.016 for the first call. Expected total: about $0.02–0.06 per call × 66 official calls ≈ $2–4.
 
 ## Prompt rules
-- **Freeze the prompts before any audit result.**
-  - Prompt files are versioned: `prompts/tuner_system_v1.md`, `prompts/prior_only_v1.md`, `prompts/coach_v1.md`.
-  - Pilot on a single run, using validation only.
-  - Freeze them in docs/07, then make no edits. A changed prompt means a new version, and every run is redone with it.
-- **Same knowledge for every arm.** The system prompt may say it is a chest X-ray multi-label task, but it gives the LLM no information that the conventional tuners lack. Conventional tuners get the same bounds and the same default.
+- **Freeze.** Pilot on validation only (tag `pilot_a2`, never reported), then freeze the prompt file, its sha256, the model id and the settings in docs/07. After the freeze, any change means a new version, rerunning every run and an amendment in docs/07.
+- **No extra knowledge.** The LLM gets nothing the conventional tuners lack beyond the plain-language task description. It sees the same bounds, the same default, the same trials and the same epochs.
+
+---
+
+### Cut for the deadline (D19); reference only
+- **A0 (prior-only):** one call per run, no history, 11 configs up front. Separates curve-reading from prior knowledge.
+- **A1 (cheap tier):** the A2 protocol on a smaller model.
+- **A3 (coach):** bounded in-trial actions every 2 epochs (`COACH_ACTIONS`).
+- **A4 (Thresholdout):** `val_guarded` visible only through `src/thresholdout.py`.
