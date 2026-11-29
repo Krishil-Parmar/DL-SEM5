@@ -3,7 +3,7 @@
 _Last updated: 2026-11-29 (midday): Phase 2 complete on Colab (L4). Next: the teammate's LLM arm (A2)_
 
 ## Current phase: **Phase 2 done. Phase 3 (LLM tuner, A2) is next, done by the teammate.**
-Work is on branch **`phase1-2-conventional`**. It is local only, because pushing to `Krishil-Parmar/DL-SEM5` returned 403 for `saxenaaarav3103` (see the blockers below). Don't touch `main`.
+Work is on branch **`phase1-2-conventional`**. It is pushed to GitHub (`origin/phase1-2-conventional`). Don't touch `main`.
 
 **Scope gate from the team:** the agent goes up to, but not including, the Claude API step. The LLM tuner arm (A2) is done by a teammate (docs/05).
 
@@ -55,7 +55,7 @@ Work is on branch **`phase1-2-conventional`**. It is local only, because pushing
 ## Next actions (in order)
 | # | Who | Task |
 |---|---|---|
-| 1 | **Human** | Fix repo access: Krishil adds `saxenaaarav3103` as a collaborator, then `git push -u origin phase1-2-conventional` |
+| 1 | **Human** | Open a PR `phase1-2-conventional` → `main` when the team is ready (https://github.com/Krishil-Parmar/DL-SEM5/pull/new/phase1-2-conventional) |
 | 2 | Teammate | **LLM arm (A2):** API key in `.env`, prompt + `LLMTuner` in `src/tuners.py` (docs/05), ≤ $1 pilot, **freeze docs/07**, then 6 runs on a Colab **L4**, the same GPU as C1/C2 (add the arm to `run_tuner.py --arm` choices and to the launcher's arms list) |
 | 3 | After 2 | Unseal the audit split (`scripts/unseal_and_evaluate.py`, not written yet), §7–12, slides |
 
@@ -70,7 +70,7 @@ Work is on branch **`phase1-2-conventional`**. It is local only, because pushing
 | Data source | Kaggle mirror `ashery/chexpert` (D17). The AIMI page has only the 471 GB full-resolution zip |
 
 ## Blockers
-- **No push access:** `git push` to `Krishil-Parmar/DL-SEM5` returns 403 for `saxenaaarav3103`. All work is committed locally on `phase1-2-conventional`.
+- None. (Push access was granted on 2026-11-29 and the branch is pushed.)
 
 ## Log (newest first)
 - **2026-11-29 (12:00)** — Colab official runs done on an L4: E1, then C1 + C2 × 6 runs × 12 trials, 144 trials with no failures. Validation-only results above. Found that CUDA nondeterminism is about 0.001–0.002 AUROC. The Mac's Google Drive app had quit at 08:50; the agent restarted it, then pulled the results and re-executed the notebook with no errors.
