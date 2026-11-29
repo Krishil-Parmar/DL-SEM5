@@ -1,6 +1,6 @@
 # STATUS — read me first, update me last
 
-_Last updated: 2026-11-29 17:55: Phase 3 code done and **protocol frozen** (docs/07). Next: 6 official A2 runs on a Colab L4_
+_Last updated: 2026-11-29 21:15: protocol frozen (docs/07) plus **amendment 1** (two exploratory arms). Next: official runs on a Colab L4_
 
 ## Current phase: **Phase 3: LLM tuner arm (A2). Code frozen at `b569b77`; official runs not started.**
 Phase 3 work is on branch **`phase3-llm-tuner`** (branched from `phase1-2-conventional`). Don't touch `main`.
@@ -16,6 +16,10 @@ Phase 3 work is on branch **`phase3-llm-tuner`** (branched from `phase1-2-conven
   - Total API spend so far: **$0.07**.
   - Trials 2–3 took 1.4–2.6 h because the Mac slept; the code was fine.
 - **Freeze:** docs/07 was frozen at 2026-11-29 17:53, before any official A2 run and before any audit number existed.
+- **Amendment 1 (D23)** adds two exploratory arms, queued after the 6 A2 runs:
+  - `A5_llm_tpe_hybrid`: LLM picks trials 2–4, then TPE.
+  - `A3_llm_coach`: A2 plus an in-run coach after epochs 2 and 4.
+  - Code `af6a01c`. The no-coach path is bit-identical to the frozen code. Real smoke tests pass (coach and hybrid). Expected extra spend is about $3.
 - **Evaluation:** `scripts/unseal_and_evaluate.py` is written and tested on synthetic data only. It refuses to run until docs/07 is frozen and all 18 core runs are complete.
 
 ## Done
@@ -66,8 +70,8 @@ Phase 3 work is on branch **`phase3-llm-tuner`** (branched from `phase1-2-conven
 ## Next actions (in order)
 | # | Who | Task |
 |---|---|---|
-| 1 | **Human (LLM-arm teammate)** | **Official A2 runs on a Colab L4** (about 1.5 h). Steps:<br>(a) The `DL-SEM5` Drive folder is shared with you, and you've added it as a shortcut in My Drive. Or run from Aarav's account.<br>(b) Open `https://colab.research.google.com/github/Krishil-Parmar/DL-SEM5/blob/phase3-llm-tuner/scripts/colab_runner.ipynb`.<br>(c) Runtime → Change runtime type → **L4**.<br>(d) On the Mac, run `aws sts get-session-token --profile VELM --duration-seconds 43200`. Paste the three values into Colab Secrets as `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY` and `AWS_SESSION_TOKEN`, with notebook access ON.<br>(e) Runtime → Run all. A rerun after a disconnect resumes the runs and replays saved proposals. |
-| 2 | Human | When section 6 of the launcher shows **6/6 A2 runs complete**, set `UNSEAL_NOW = True` in section 8 and run it **once**. It writes `headline.csv`, `e2_*.csv` and `e2_*.png` to Drive |
+| 1 | **Human (LLM-arm teammate)** | **Official A2 runs on a Colab L4** (about 1.5 h). Steps:<br>(a) The `DL-SEM5` Drive folder is shared with you, and you've added it as a shortcut in My Drive. Or run from Aarav's account.<br>(b) Open `https://colab.research.google.com/github/Krishil-Parmar/DL-SEM5/blob/phase3-llm-tuner/scripts/colab_runner.ipynb`.<br>(c) Runtime → Change runtime type → **L4**.<br>(d) On the Mac, run `aws sts get-session-token --profile VELM --duration-seconds 43200`. Paste the three values into Colab Secrets as `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY` and `AWS_SESSION_TOKEN`, with notebook access ON.<br>(e) Runtime → Run all. The launcher queues **all 6 A2 runs first** (frozen code `b569b77`), then the A5 and A3 runs (amendment code `af6a01c`), 3 at a time. That's about 18 runs × 40 min / 3, roughly **4 h** on one L4. A rerun after a disconnect resumes and replays saved proposals and coach decisions. If time runs short, unseal once A2 is complete; each exploratory arm needs at least 3 complete runs to be analysed. |
+| 2 | Human | When section 6 of the launcher shows **6/6 A2 runs complete**, plus as many A5 and A3 runs as time allows, set `UNSEAL_NOW = True` in section 8 and run it **once**. It writes `headline.csv`, `e2_*.csv` and `e2_*.png` to Drive |
 | 3 | Agent | Bring Drive `repo/outputs` into the repo (sync or download), re-run `notebooks/main.ipynb` (§7–12 load the results), fill in the slide numbers from the notebook, tick "unsealed" in docs/07, then update STATUS |
 | 4 | Human | Open a PR `phase3-llm-tuner` → `main` when the team is ready |
 
@@ -85,6 +89,13 @@ Phase 3 work is on branch **`phase3-llm-tuner`** (branched from `phase1-2-conven
 - None. (Push access was granted on 2026-11-29 and the branch is pushed.)
 
 ## Log (newest first)
+- **2026-11-29 (21:15)**: **Amendment 1**: exploratory arms A5 (LLM warm start + TPE) and A3 (in-run coach), requested by the team.
+  - Implemented with mocked tests.
+  - Real smoke tests: the coach's schema is accepted, and the hybrid hands over to TPE at trial 5. The coach was conservative in the smoke runs (always "continue").
+  - Proved the no-coach training path is bit-identical to the frozen commit.
+  - The launcher runs A2 from `b569b77` and the new arms from `af6a01c`, with A2 queued first.
+  - The notebook runs top to bottom after a fix to the duplicate-check cell, which now works without the private pairs file.
+  - Spend so far: $0.14.
 - **2026-11-29 (17:55)**: Phase 3 (LLM arm) by the teammate's agent.
   - **Access:** Bedrock is blocked on `unibucks` (every quota is 0, so calls fail with "Operation not allowed"). On VELM only Sonnet 4.6 has quota, so A2 = Sonnet 4.6 (D20). The cap was lowered to $15 (D21).
   - **Built and tested:** LLMTuner, the Bedrock client, the shared-cap CostTracker, the prompt, the mocked self-test, the evaluation script (synthetic self-test), Colab launcher sections for A2 and unsealing, and notebook §7–12 loaders.
