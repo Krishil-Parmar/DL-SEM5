@@ -1,0 +1,146 @@
+
+=== 2026-11-29 14:44:57 /usr/bin/python3 /content/DL-SEM5-code-af6a01c/scripts/run_tuner.py --arm A3_llm_coach --run 5 --device cuda
+[A3_llm_coach run5] device=NVIDIA L4 epochs=6 limit_train=None resume_from=0 out=/content/drive/MyDrive/DL-SEM5/repo/outputs/tuning/A3_llm_coach/run5
+trial 01/12 seed=5001 lr=0.001 weight_decay=0.0001 dropout=0.2 label_smoothing=0 aug_strength=0.5 uncertainty_policy=zeros
+  ep1 loss 0.4634/0.4804 valAUROC 0.6555 (open 0.6555 guarded 0.6542) gapAUROC +0.021 40.2s
+  ep2 loss 0.4096/0.4101 valAUROC 0.7072 (open 0.7020 guarded 0.7105) gapAUROC +0.021 27.9s
+  ep3 loss 0.3940/0.4213 valAUROC 0.7301 (open 0.7251 guarded 0.7331) gapAUROC +0.018 30.1s
+  ep4 loss 0.3847/0.3986 valAUROC 0.7374 (open 0.7314 guarded 0.7414) gapAUROC +0.026 29.1s
+  ep5 loss 0.3763/0.3940 valAUROC 0.7440 (open 0.7387 guarded 0.7476) gapAUROC +0.029 30.0s
+  ep6 loss 0.3704/0.3898 valAUROC 0.7495 (open 0.7450 guarded 0.7523) gapAUROC +0.028 20.1s
+  COACH after ep2: lr x1.0 wd x1.0 dropout +0.0 aug +0.0 continue - Training progressing well, no overfitting, AUROC improving steadily. No changes needed.
+  COACH after ep4: lr x1.0 wd x1.0 dropout +0.0 aug +0.0 continue - Training progressing well, low overfitting gap, best epoch is current. Continue as-is.
+trial 01 done: val_mean_auroc=0.7495 (212s)
+trial 02/12 seed=5002 lr=0.003 weight_decay=0.0003 dropout=0.25 label_smoothing=0.05 aug_strength=0.5 uncertainty_policy=ignore
+  LLM [llm] diagnosis: Trial 1 still improving at epoch 6, small overfit gap. Learning rate may be too low; uncertain labels as zeros may add noise.
+  LLM rationale: Higher LR accelerates learning on a short 6-epoch schedule; ignoring uncertain labels provides cleaner gradient signal; mild label smoothing adds regularisation.
+  ep1 loss 0.4884/0.5158 valAUROC 0.6588 (open 0.6552 guarded 0.6621) gapAUROC +0.015 28.7s
+  ep2 loss 0.4599/0.4470 valAUROC 0.7048 (open 0.7011 guarded 0.7064) gapAUROC +0.019 25.2s
+  ep3 loss 0.4456/0.4311 valAUROC 0.7266 (open 0.7242 guarded 0.7269) gapAUROC +0.021 30.0s
+  ep4 loss 0.4354/0.4061 valAUROC 0.7356 (open 0.7327 guarded 0.7362) gapAUROC +0.027 29.0s
+  ep5 loss 0.4264/0.3908 valAUROC 0.7421 (open 0.7380 guarded 0.7441) gapAUROC +0.029 30.3s
+  ep6 loss 0.4188/0.3908 valAUROC 0.7479 (open 0.7449 guarded 0.7489) gapAUROC +0.029 20.8s
+  COACH after ep2: lr x1.0 wd x1.0 dropout +0.0 aug +0.0 continue - Training progressing well, no overfitting, continue with current settings.
+  COACH after ep4: lr x1.0 wd x1.0 dropout +0.0 aug +0.0 continue - Steady improvement, no overfitting. Continue as-is for final 2 epochs.
+trial 02 done: val_mean_auroc=0.7479 (186s)
+trial 03/12 seed=5003 lr=0.005 weight_decay=0.001 dropout=0.2 label_smoothing=0 aug_strength=0.4 uncertainty_policy=zeros
+  LLM [llm] diagnosis: Both trials show val_loss still decreasing at epoch 6, suggesting underfitting rather than overfitting. Small train/val gap confirms this. Need faster convergence in 6 epochs.
+  LLM rationale: Higher LR (0.005) for faster convergence within 6-epoch budget. Stronger weight_decay compensates for LR increase. Slightly lower aug_strength to reduce noise during rapid learning.
+  ep1 loss 0.4340/0.4896 valAUROC 0.6613 (open 0.6585 guarded 0.6625) gapAUROC +0.014 29.8s
+  ep2 loss 0.4088/0.4856 valAUROC 0.6972 (open 0.6889 guarded 0.7042) gapAUROC +0.020 24.1s
+  ep3 loss 0.3966/0.4596 valAUROC 0.7011 (open 0.6957 guarded 0.7047) gapAUROC +0.020 30.4s
+  ep4 loss 0.3868/0.4075 valAUROC 0.7341 (open 0.7313 guarded 0.7347) gapAUROC +0.024 29.2s
+  ep5 loss 0.3774/0.3932 valAUROC 0.7454 (open 0.7415 guarded 0.7473) gapAUROC +0.027 30.4s
+  ep6 loss 0.3695/0.3829 valAUROC 0.7498 (open 0.7467 guarded 0.7509) gapAUROC +0.027 28.9s
+  COACH after ep2: lr x1.0 wd x1.0 dropout +0.0 aug +0.0 continue - Training progressing normally, AUROC improving, no overfitting signs. Continue with current settings.
+  COACH after ep4: lr x1.0 wd x1.0 dropout +0.0 aug +0.0 continue - Steady improvement, no overfitting signs. Continue with current settings.
+trial 03 done: val_mean_auroc=0.7498 (199s)
+trial 04/12 seed=5004 lr=0.008 weight_decay=0.001 dropout=0.3 label_smoothing=0.1 aug_strength=0.6 uncertainty_policy=ones
+  LLM [llm] diagnosis: All trials score ~0.750, still improving at epoch 6, small overfitting gap. 'ones' policy untested; Atelectasis/Consolidation remain weak across all trials.
+  LLM rationale: Higher LR for faster convergence in 6 epochs, more regularization via dropout+label_smoothing, 'ones' uncertainty policy may provide richer signal for weak findings.
+  ep1 loss 0.5806/0.4640 valAUROC 0.6421 (open 0.6452 guarded 0.6370) gapAUROC +0.013 30.5s
+  ep2 loss 0.5627/0.4924 valAUROC 0.6920 (open 0.6857 guarded 0.6962) gapAUROC +0.018 24.1s
+  ep3 loss 0.5496/0.4462 valAUROC 0.6880 (open 0.6797 guarded 0.6945) gapAUROC +0.016 30.3s
+  ep4 loss 0.5404/0.4591 valAUROC 0.7151 (open 0.7046 guarded 0.7240) gapAUROC +0.022 29.1s
+  ep5 loss 0.5320/0.4412 valAUROC 0.7297 (open 0.7221 guarded 0.7353) gapAUROC +0.025 30.1s
+  ep6 loss 0.5251/0.4264 valAUROC 0.7347 (open 0.7285 guarded 0.7388) gapAUROC +0.025 28.8s
+  COACH after ep2: lr x1.0 wd x1.0 dropout +0.0 aug +0.0 continue - Training progressing normally, AUROC improving, no overfitting signs. Continue as-is.
+  COACH after ep4: lr x1.0 wd x1.0 dropout +0.0 aug +0.0 continue - Model improving, no overfitting, let cosine decay finish naturally.
+trial 04 done: val_mean_auroc=0.7347 (195s)
+trial 05/12 seed=5005 lr=0.007 weight_decay=0.0005 dropout=0.1 label_smoothing=0 aug_strength=0.35 uncertainty_policy=zeros
+  LLM [llm] diagnosis: All trials show val loss still falling at epoch 6 with small train-val gap (~0.027), suggesting mild underfitting rather than overfitting. 'ones' policy hurt. Best configs used 'zeros' with moderate-high LR.
+  LLM rationale: Reduce dropout and aug_strength to increase effective capacity, slightly raise LR to accelerate convergence within 6 epochs, keep 'zeros' policy and moderate weight_decay near trial 3's best.
+  ep1 loss 0.4377/0.4361 valAUROC 0.6492 (open 0.6441 guarded 0.6518) gapAUROC +0.016 30.2s
+  ep2 loss 0.4101/0.4684 valAUROC 0.6984 (open 0.6889 guarded 0.7055) gapAUROC +0.020 23.3s
+  ep3 loss 0.3958/0.4010 valAUROC 0.7251 (open 0.7182 guarded 0.7298) gapAUROC +0.016 30.4s
+  ep4 loss 0.3852/0.4294 valAUROC 0.7270 (open 0.7230 guarded 0.7287) gapAUROC +0.025 29.3s
+  ep5 loss 0.3759/0.3872 valAUROC 0.7454 (open 0.7404 guarded 0.7481) gapAUROC +0.028 30.4s
+  ep6 loss 0.3687/0.3826 valAUROC 0.7486 (open 0.7433 guarded 0.7516) gapAUROC +0.029 29.2s
+  COACH after ep2: lr x1.0 wd x1.0 dropout +0.0 aug +0.0 continue - Training progressing well, val AUROC improving, no overfitting signs. Continue as-is.
+  COACH after ep4: lr x1.0 wd x1.0 dropout +0.0 aug +0.0 continue - Training progressing well, mild overfitting, let cosine decay finish naturally.
+trial 05 done: val_mean_auroc=0.7486 (196s)
+trial 06/12 seed=5006 lr=0.002 weight_decay=5e-05 dropout=0.1 label_smoothing=0 aug_strength=0.25 uncertainty_policy=zeros
+  LLM [llm] diagnosis: All trials still improving at epoch 6, indicating underfitting. Small train-val gap (~0.027) confirms regularization is mild enough. Lower aug and dropout may help the model learn faster.
+  LLM rationale: Reduce regularization (lower dropout, aug_strength, weight_decay) while keeping lr moderate to let the model fit more aggressively within 6 epochs and push val AUROC higher.
+  ep1 loss 0.4375/0.4920 valAUROC 0.6788 (open 0.6762 guarded 0.6801) gapAUROC +0.016 30.6s
+  ep2 loss 0.4039/0.4525 valAUROC 0.7102 (open 0.7037 guarded 0.7149) gapAUROC +0.022 23.1s
+  ep3 loss 0.3906/0.4209 valAUROC 0.7259 (open 0.7247 guarded 0.7254) gapAUROC +0.018 30.4s
+  ep4 loss 0.3820/0.3901 valAUROC 0.7429 (open 0.7403 guarded 0.7433) gapAUROC +0.024 29.1s
+  ep5 loss 0.3725/0.4021 valAUROC 0.7476 (open 0.7451 guarded 0.7483) gapAUROC +0.030 30.4s
+  ep6 loss 0.3647/0.3882 valAUROC 0.7509 (open 0.7499 guarded 0.7501) gapAUROC +0.032 29.1s
+  COACH after ep2: lr x1.0 wd x1.0 dropout +0.0 aug +0.0 continue - Training progressing well, loss decreasing, no overfitting. Continue with current settings.
+  COACH after ep4: lr x1.0 wd x1.0 dropout +0.0 aug +0.0 continue - Steady improvement, no overfitting. Continue as-is for final 2 epochs.
+trial 06 done: val_mean_auroc=0.7509 (194s)
+trial 07/12 seed=5007 lr=0.003 weight_decay=0.0001 dropout=0.15 label_smoothing=0 aug_strength=0.2 uncertainty_policy=zeros
+  LLM [llm] diagnosis: All models still improve at epoch 6; slight underfitting. Trial 6 (low aug, low dropout, zeros) is best at 0.7509. Gap ~0.03 is small.
+  LLM rationale: Increase lr slightly for faster convergence in 6 epochs, reduce aug further to 0.2, keep zeros policy and low dropout that worked best in trial 6.
+  ep1 loss 0.4362/0.4396 valAUROC 0.6860 (open 0.6787 guarded 0.6917) gapAUROC +0.017 30.3s
+  ep2 loss 0.4049/0.4088 valAUROC 0.7152 (open 0.7160 guarded 0.7127) gapAUROC +0.021 26.2s
+  ep3 loss 0.3927/0.3994 valAUROC 0.7284 (open 0.7232 guarded 0.7312) gapAUROC +0.020 30.4s
+  ep4 loss 0.3833/0.3914 valAUROC 0.7411 (open 0.7352 guarded 0.7448) gapAUROC +0.029 29.2s
+  ep5 loss 0.3732/0.3893 valAUROC 0.7427 (open 0.7409 guarded 0.7426) gapAUROC +0.035 30.4s
+  ep6 loss 0.3651/0.3857 valAUROC 0.7476 (open 0.7443 guarded 0.7489) gapAUROC +0.037 29.4s
+  COACH after ep2: lr x1.0 wd x1.0 dropout +0.0 aug +0.0 continue - Training progressing normally, no overfitting, AUROC improving steadily.
+  COACH after ep4: lr x1.0 wd x1.0 dropout +0.0 aug +0.0 continue - Steady improvement, no overfitting signs. Let cosine decay finish naturally.
+trial 07 done: val_mean_auroc=0.7476 (198s)
+trial 08/12 seed=5008 lr=0.0015 weight_decay=5e-05 dropout=0.05 label_smoothing=0 aug_strength=0.15 uncertainty_policy=zeros
+  LLM [llm] diagnosis: Trial 6 is best: lr=0.002, low wd, low dropout, low aug. All curves still rising at epoch 6, slight overfitting (gap~0.03). Less aug and dropout may help.
+  LLM rationale: Refine around trial 6: reduce aug_strength and dropout slightly to ease regularization, nudge lr down to 0.0015. Same uncertainty policy and near-zero wd that worked best.
+  ep1 loss 0.4399/0.4434 valAUROC 0.6833 (open 0.6785 guarded 0.6856) gapAUROC +0.021 29.5s
+  ep2 loss 0.4010/0.4562 valAUROC 0.7017 (open 0.6997 guarded 0.7020) gapAUROC +0.021 23.8s
+  ep3 loss 0.3892/0.4148 valAUROC 0.7325 (open 0.7301 guarded 0.7338) gapAUROC +0.021 30.3s
+  ep4 loss 0.3801/0.4000 valAUROC 0.7399 (open 0.7304 guarded 0.7472) gapAUROC +0.029 29.1s
+  ep5 loss 0.3709/0.3875 valAUROC 0.7459 (open 0.7412 guarded 0.7487) gapAUROC +0.034 30.4s
+  ep6 loss 0.3634/0.3872 valAUROC 0.7493 (open 0.7445 guarded 0.7521) gapAUROC +0.037 29.2s
+  COACH after ep2: lr x1.0 wd x1.0 dropout +0.0 aug +0.0 continue - Training progressing normally, low overfitting gap, continue as-is.
+  COACH after ep4: lr x1.0 wd x1.0 dropout +0.0 aug +0.0 continue - Steady improvement, low gap, no overfitting. Continue as is.
+trial 08 done: val_mean_auroc=0.7493 (194s)
+trial 09/12 seed=5009 lr=0.002 weight_decay=0.0002 dropout=0.2 label_smoothing=0.05 aug_strength=0.35 uncertainty_policy=zeros
+  LLM [llm] diagnosis: Trial 6 is best (0.7509) with mild overfitting (gap~0.032). Model still improving at epoch 6. Low aug/dropout slightly overfitting; label_smoothing untested at this lr.
+  LLM rationale: Keep best lr=0.002 but add label_smoothing=0.05 and slightly raise dropout/aug/weight_decay to reduce overfitting and improve generalisation on held-out data.
+  ep1 loss 0.4694/0.4278 valAUROC 0.6842 (open 0.6786 guarded 0.6878) gapAUROC +0.026 26.4s
+  ep2 loss 0.4413/0.4263 valAUROC 0.7041 (open 0.6941 guarded 0.7121) gapAUROC +0.019 20.1s
+  ep3 loss 0.4309/0.3992 valAUROC 0.7233 (open 0.7213 guarded 0.7237) gapAUROC +0.023 20.1s
+  ep4 loss 0.4241/0.4015 valAUROC 0.7356 (open 0.7287 guarded 0.7404) gapAUROC +0.030 20.1s
+  ep5 loss 0.4157/0.3903 valAUROC 0.7463 (open 0.7410 guarded 0.7492) gapAUROC +0.028 20.1s
+  ep6 loss 0.4095/0.3878 valAUROC 0.7483 (open 0.7434 guarded 0.7509) gapAUROC +0.031 20.1s
+  COACH after ep2: lr x1.0 wd x1.0 dropout +0.0 aug +0.0 continue - Training progressing well, low gap, no overfitting. Continue with current settings.
+  COACH after ep4: lr x1.0 wd x1.0 dropout +0.0 aug +0.0 continue - Steady improvement, low gap, no overfitting. Continue as-is.
+trial 09 done: val_mean_auroc=0.7483 (145s)
+trial 10/12 seed=5010 lr=0.0025 weight_decay=0.0001 dropout=0.1 label_smoothing=0 aug_strength=0.3 uncertainty_policy=zeros
+  LLM [llm] diagnosis: Trial 6 is best (0.7509): lr=0.002, low dropout, low aug, zeros policy. Slight overfitting gap ~0.03 persists. Models still improving at epoch 6.
+  LLM rationale: Nudge lr slightly higher and weight_decay up to curb mild overfitting, moderate aug=0.3 for balance. Stays close to best config while probing adjacent region.
+  ep1 loss 0.4352/0.4526 valAUROC 0.6622 (open 0.6601 guarded 0.6634) gapAUROC +0.014 20.1s
+  ep2 loss 0.4079/0.7417 valAUROC 0.7027 (open 0.6998 guarded 0.7035) gapAUROC +0.016 20.1s
+  ep3 loss 0.3943/0.4095 valAUROC 0.7199 (open 0.7091 guarded 0.7286) gapAUROC +0.025 20.3s
+  ep4 loss 0.3851/0.3958 valAUROC 0.7412 (open 0.7368 guarded 0.7438) gapAUROC +0.027 9.0s
+  ep5 loss 0.3756/0.3838 valAUROC 0.7448 (open 0.7419 guarded 0.7460) gapAUROC +0.031 9.0s
+  ep6 loss 0.3674/0.3862 valAUROC 0.7500 (open 0.7478 guarded 0.7500) gapAUROC +0.031 9.0s
+  COACH after ep2: lr x1.0 wd x1.0 dropout +0.0 aug +0.0 continue - Training progressing well, no overfitting, continue with current settings.
+  COACH after ep4: lr x1.0 wd x1.0 dropout +0.0 aug +0.0 continue - Steady improvement, low overfitting gap, let cosine decay finish naturally.
+trial 10 done: val_mean_auroc=0.7500 (101s)
+trial 11/12 seed=5011 lr=0.002 weight_decay=0.0001 dropout=0.15 label_smoothing=0 aug_strength=0.3 uncertainty_policy=zeros
+  LLM [llm] diagnosis: Best trial (6) used lr=0.002, low weight_decay, low dropout, aug=0.25. Curves still rising at epoch 6; small overfitting gap. All trials cluster near 0.748-0.751.
+  LLM rationale: Slight increase in aug_strength (0.25→0.30) and dropout (0.1→0.15) with matching lr/wd to trial 6, hoping to close the small train-val gap and squeeze out marginal gain.
+  ep1 loss 0.4398/0.4870 valAUROC 0.6617 (open 0.6635 guarded 0.6571) gapAUROC +0.014 8.9s
+  ep2 loss 0.4069/0.4292 valAUROC 0.7195 (open 0.7130 guarded 0.7231) gapAUROC +0.017 9.0s
+  ep3 loss 0.3926/0.5096 valAUROC 0.7153 (open 0.7133 guarded 0.7154) gapAUROC +0.018 9.0s
+  ep4 loss 0.3832/0.3886 valAUROC 0.7449 (open 0.7384 guarded 0.7494) gapAUROC +0.023 9.0s
+  ep5 loss 0.3740/0.3840 valAUROC 0.7467 (open 0.7437 guarded 0.7477) gapAUROC +0.030 9.0s
+  ep6 loss 0.3666/0.3863 valAUROC 0.7494 (open 0.7473 guarded 0.7497) gapAUROC +0.030 9.0s
+  COACH after ep2: lr x1.0 wd x1.0 dropout +0.0 aug +0.0 continue - Training progressing well, loss decreasing, no overfitting. Continue with current settings.
+  COACH after ep4: lr x1.0 wd x1.0 dropout +0.0 aug +0.0 continue - Epoch 4 is best; small gap, stable training. Let cosine decay finish naturally.
+trial 11 done: val_mean_auroc=0.7494 (65s)
+trial 12/12 seed=5012 lr=0.002 weight_decay=0.0002 dropout=0.15 label_smoothing=0 aug_strength=0.25 uncertainty_policy=zeros
+  LLM [llm] diagnosis: Trial 6 (best, 0.7509) shows mild overfitting (gap_auroc 0.032). Scores are tightly clustered; small regularisation increase may help generalisation.
+  LLM rationale: Replicates trial 6's successful lr/aug/policy but raises weight_decay and dropout slightly to tighten the train-val gap without sacrificing underfitting.
+  ep1 loss 0.4413/0.4303 valAUROC 0.6886 (open 0.6800 guarded 0.6947) gapAUROC +0.016 8.9s
+  ep2 loss 0.4049/0.4210 valAUROC 0.7035 (open 0.7046 guarded 0.7003) gapAUROC +0.022 8.9s
+  ep3 loss 0.3923/0.3994 valAUROC 0.7304 (open 0.7241 guarded 0.7346) gapAUROC +0.023 8.9s
+  ep4 loss 0.3842/0.4080 valAUROC 0.7399 (open 0.7347 guarded 0.7433) gapAUROC +0.026 8.9s
+  ep5 loss 0.3747/0.3865 valAUROC 0.7469 (open 0.7404 guarded 0.7513) gapAUROC +0.030 9.0s
+  ep6 loss 0.3675/0.3878 valAUROC 0.7485 (open 0.7438 guarded 0.7512) gapAUROC +0.032 9.0s
+  COACH after ep2: lr x1.0 wd x1.0 dropout +0.0 aug +0.0 continue - Early training, metrics improving, no overfitting signs. Continue with current settings.
+  COACH after ep4: lr x1.0 wd x1.0 dropout +0.0 aug +0.0 continue - Steady improvement, no overfitting signs. Let cosine decay finish naturally.
+trial 12 done: val_mean_auroc=0.7485 (65s)
+[A3_llm_coach run5] selected trial 6 val_mean_auroc=0.7509  total 1951s

@@ -87,7 +87,7 @@ PRIMARY_COMPARISON = ("A2_llm_tuner", "C2_tpe")   # the ONE predeclared confirma
 CORE_ARMS = {
     "C1_random": "Conventional: random search",
     "C2_tpe": "Conventional: Bayesian optimisation (Optuna TPE, n_startup_trials=4)",
-    "A2_llm_tuner": "LLM: Claude Sonnet 4.6 (Amazon Bedrock) reads the trial history + training curves and "
+    "A2_llm_tuner": "LLM: Claude Sonnet 4.6 (Anthropic API) reads the trial history + training curves and "
                     "proposes the next config (D20; was 'A2_opus_tuner' before the freeze)",
 }
 EXPLORATORY_ARMS = {  # docs/07 amendment 1: run AFTER the core A2 runs, same protocol, labelled exploratory

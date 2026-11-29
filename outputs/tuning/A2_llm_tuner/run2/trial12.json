@@ -1,0 +1,176 @@
+{
+  "config": {
+    "lr": 0.001,
+    "weight_decay": 0.0002,
+    "dropout": 0.15,
+    "label_smoothing": 0.1,
+    "aug_strength": 0.3,
+    "uncertainty_policy": "ignore"
+  },
+  "config_issues": [],
+  "arch": "cnn4",
+  "image_size": 128,
+  "seed": 2012,
+  "epochs": 6,
+  "fixed_training": {
+    "image_size": 128,
+    "architecture": "cnn4",
+    "batch_size": 64,
+    "optimizer": "adamw",
+    "lr_schedule": "cosine",
+    "warmup_epochs": 1,
+    "epochs_per_trial": 6
+  },
+  "per_epoch": [
+    {
+      "epoch": 1,
+      "lr_end": 0.001,
+      "train_loss": 0.5149436257102272,
+      "val_loss": 0.43100112676620483,
+      "val_auroc": {
+        "Atelectasis": 0.5505384246163157,
+        "Cardiomegaly": 0.7110706196330361,
+        "Consolidation": 0.6292371846478095,
+        "Edema": 0.7580262186195265,
+        "Pleural Effusion": 0.7668437794484979
+      },
+      "val_mean_auroc": 0.6831432453930371,
+      "val_open_mean_auroc": 0.6761127914019115,
+      "val_guarded_mean_auroc": 0.6888372370313144,
+      "train_eval_loss": 0.43263912200927734,
+      "train_eval_mean_auroc": 0.7000024374334365,
+      "gap_auroc": 0.01685919204039943,
+      "gap_loss": -0.0016379952430725098,
+      "epoch_seconds": 30.3686785697937,
+      "eval_seconds": 2.628114938735962
+    },
+    {
+      "epoch": 2,
+      "lr_end": 0.0009050446191866486,
+      "train_loss": 0.4810998757102273,
+      "val_loss": 0.4080151617527008,
+      "val_auroc": {
+        "Atelectasis": 0.5714737763055499,
+        "Cardiomegaly": 0.7729981954638202,
+        "Consolidation": 0.656012157284873,
+        "Edema": 0.7745331678110154,
+        "Pleural Effusion": 0.8011689278997898
+      },
+      "val_mean_auroc": 0.7152372449530097,
+      "val_open_mean_auroc": 0.7069269288685565,
+      "val_guarded_mean_auroc": 0.7211284947984666,
+      "train_eval_loss": 0.405210018157959,
+      "train_eval_mean_auroc": 0.7360488755731502,
+      "gap_auroc": 0.020811630620140575,
+      "gap_loss": 0.0028051435947418213,
+      "epoch_seconds": 30.486400365829468,
+      "eval_seconds": 2.6137423515319824
+    },
+    {
+      "epoch": 3,
+      "lr_end": 0.0006553767948363046,
+      "train_loss": 0.47005632990056817,
+      "val_loss": 0.4264364540576935,
+      "val_auroc": {
+        "Atelectasis": 0.592688205325574,
+        "Cardiomegaly": 0.7772307080413202,
+        "Consolidation": 0.6683171869393613,
+        "Edema": 0.7860624730446438,
+        "Pleural Effusion": 0.8172616652058154
+      },
+      "val_mean_auroc": 0.728312047711343,
+      "val_open_mean_auroc": 0.7260256211400167,
+      "val_guarded_mean_auroc": 0.7293173807848418,
+      "train_eval_loss": 0.4181666374206543,
+      "train_eval_mean_auroc": 0.7513274427522797,
+      "gap_auroc": 0.023015395040936748,
+      "gap_loss": 0.008269816637039185,
+      "epoch_seconds": 30.412835836410522,
+      "eval_seconds": 2.6289687156677246
+    },
+    {
+      "epoch": 4,
+      "lr_end": 0.00034636031592151116,
+      "train_loss": 0.46256365411931816,
+      "val_loss": 0.4034692347049713,
+      "val_auroc": {
+        "Atelectasis": 0.6202374386163289,
+        "Cardiomegaly": 0.8064575400916673,
+        "Consolidation": 0.6770796585587948,
+        "Edema": 0.7910021291763643,
+        "Pleural Effusion": 0.8298253974132646
+      },
+      "val_mean_auroc": 0.744920432771284,
+      "val_open_mean_auroc": 0.7429683610689722,
+      "val_guarded_mean_auroc": 0.7449489400243194,
+      "train_eval_loss": 0.39507734775543213,
+      "train_eval_mean_auroc": 0.7662476061754848,
+      "gap_auroc": 0.021327173404200872,
+      "gap_loss": 0.008391886949539185,
+      "epoch_seconds": 30.466875314712524,
+      "eval_seconds": 2.6275455951690674
+    },
+    {
+      "epoch": 5,
+      "lr_end": 9.602897430390467e-05,
+      "train_loss": 0.45564817116477274,
+      "val_loss": 0.4115828573703766,
+      "val_auroc": {
+        "Atelectasis": 0.6225334696595226,
+        "Cardiomegaly": 0.8075889196261175,
+        "Consolidation": 0.6755949742652712,
+        "Edema": 0.7905069454752887,
+        "Pleural Effusion": 0.8343402096218657
+      },
+      "val_mean_auroc": 0.7461129037296133,
+      "val_open_mean_auroc": 0.7417268263570969,
+      "val_guarded_mean_auroc": 0.748853888429355,
+      "train_eval_loss": 0.39902445673942566,
+      "train_eval_mean_auroc": 0.7755195962460542,
+      "gap_auroc": 0.029406692516440902,
+      "gap_loss": 0.012558400630950928,
+      "epoch_seconds": 30.442251205444336,
+      "eval_seconds": 2.619837522506714
+    },
+    {
+      "epoch": 6,
+      "lr_end": 8.340320492017383e-10,
+      "train_loss": 0.44945556640625,
+      "val_loss": 0.3982067406177521,
+      "val_auroc": {
+        "Atelectasis": 0.6293465352502294,
+        "Cardiomegaly": 0.8131305054327012,
+        "Consolidation": 0.6770103089675052,
+        "Edema": 0.7937463367038582,
+        "Pleural Effusion": 0.8350770547592888
+      },
+      "val_mean_auroc": 0.7496621482227166,
+      "val_open_mean_auroc": 0.7444458769616269,
+      "val_guarded_mean_auroc": 0.7532842803140569,
+      "train_eval_loss": 0.38479405641555786,
+      "train_eval_mean_auroc": 0.780355418169443,
+      "gap_auroc": 0.030693269946726387,
+      "gap_loss": 0.013412684202194214,
+      "epoch_seconds": 25.466110229492188,
+      "eval_seconds": 1.0136361122131348
+    }
+  ],
+  "score": 0.7496621482227166,
+  "final_val_auroc": {
+    "Atelectasis": 0.6293465352502294,
+    "Cardiomegaly": 0.8131305054327012,
+    "Consolidation": 0.6770103089675052,
+    "Edema": 0.7937463367038582,
+    "Pleural Effusion": 0.8350770547592888
+  },
+  "total_seconds": 192.61465573310852,
+  "device": "NVIDIA L4",
+  "torch_version": "2.14.1+cu130",
+  "n_params": 1173925,
+  "limit_train": null,
+  "arm": "A2_llm_tuner",
+  "run": 2,
+  "tuner_seed": 2,
+  "trial": 12,
+  "finished_at": "2026-11-29 11:55:30"
+}

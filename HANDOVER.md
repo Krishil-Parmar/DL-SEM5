@@ -4,6 +4,8 @@ _Written 2026-11-29, about 21:30 AEDT, by Krishil's Claude Code session. Branch 
 
 > **For Claude Code:** read `AGENTS.md` (the rules) first, then this file, then `docs/STATUS.md`. Everything below is verified unless marked otherwise. **Do not change anything that docs/07 freezes.**
 
+> **UPDATE 2026-11-30 (Aarav's Claude Code session): §4 and §5 are DONE.** All 30 official runs completed on a Colab L4, and the audit was unsealed once at about 07:59 AEDT. The outputs are merged into the repo and `notebooks/main.ipynb` re-runs top to bottom. Result: A2 0.7632 vs C2 0.7616 audit AUROC, +0.0016 (CI +0.0005 to +0.0024), 5/6 wins, Wilcoxon p = 0.0625. That means "**did not clearly beat**". Spend: $2.78. See the `docs/STATUS.md` log. What's left: slides (docs/06) and a PR to main when the team is ready.
+
 ---
 
 ## 1. Where things stand (60 seconds)

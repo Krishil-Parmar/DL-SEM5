@@ -1,0 +1,33 @@
+{
+  "arm": "A5_llm_tpe_hybrid",
+  "run": 3,
+  "tuner_seed": 3,
+  "trials_planned": 12,
+  "trials_done": 12,
+  "scores": [
+    0.7498775673994074,
+    0.7512177449620561,
+    0.73879699641548,
+    0.7507188440580455,
+    0.745915102005618,
+    0.7457763803127129,
+    0.7500641920346514,
+    0.7395366761316463,
+    0.7478507758477345,
+    0.7421817484818426,
+    0.7499460996643649,
+    0.7468604064082325
+  ],
+  "selected_trial": 2,
+  "selected_score": 0.7512177449620561,
+  "selected_config": {
+    "lr": 0.005,
+    "weight_decay": 0.001,
+    "dropout": 0.3,
+    "label_smoothing": 0.1,
+    "aug_strength": 0.4,
+    "uncertainty_policy": "ignore"
+  },
+  "device": "NVIDIA L4",
+  "total_seconds": 2136.3991243839264
+}

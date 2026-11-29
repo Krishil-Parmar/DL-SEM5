@@ -1,0 +1,12 @@
+utc,model,tag,input_tokens,output_tokens,cache_read_tokens,cache_write_tokens,usd,cumulative_usd
+2026-11-29T14:48:44+00:00,claude-sonnet-4-6,A3_llm_coach/run5/trial02/try1,348,293,1507,0,0.005891,2.364283
+2026-11-29T14:52:03+00:00,claude-sonnet-4-6,A3_llm_coach/run5/trial03/try1,613,667,1507,0,0.012296,2.410281
+2026-11-29T14:55:32+00:00,claude-sonnet-4-6,A3_llm_coach/run5/trial04/try1,878,439,1507,0,0.009671,2.442042
+2026-11-29T14:58:59+00:00,claude-sonnet-4-6,A3_llm_coach/run5/trial05/try1,1140,471,1507,0,0.010937,2.477427
+2026-11-29T15:02:31+00:00,claude-sonnet-4-6,A3_llm_coach/run5/trial06/try1,1404,749,1507,0,0.015899,2.518563
+2026-11-29T15:05:58+00:00,claude-sonnet-4-6,A3_llm_coach/run5/trial07/try1,1669,599,1507,0,0.014444,2.561550
+2026-11-29T15:09:32+00:00,claude-sonnet-4-6,A3_llm_coach/run5/trial08/try1,1934,792,1507,0,0.018134,2.603175
+2026-11-29T15:13:09+00:00,claude-sonnet-4-6,A3_llm_coach/run5/trial09/try1,2199,1179,1507,0,0.024734,2.658864
+2026-11-29T15:15:54+00:00,claude-sonnet-4-6,A3_llm_coach/run5/trial10/try1,2462,985,1507,0,0.022613,2.685780
+2026-11-29T15:17:50+00:00,claude-sonnet-4-6,A3_llm_coach/run5/trial11/try1,2727,726,1507,0,0.019523,2.709561
+2026-11-29T15:19:13+00:00,claude-sonnet-4-6,A3_llm_coach/run5/trial12/try1,2990,962,1507,0,0.023852,2.737779

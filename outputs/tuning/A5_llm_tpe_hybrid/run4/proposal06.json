@@ -1,0 +1,28 @@
+{
+  "arm": "A5_llm_tpe_hybrid",
+  "run": 4,
+  "trial": 6,
+  "source": "tpe",
+  "config": {
+    "lr": 0.0005383377786097996,
+    "weight_decay": 2.067604236618145e-05,
+    "dropout": 0.0780872383941559,
+    "label_smoothing": 0.15729457971917743,
+    "aug_strength": 0.09014614741166493,
+    "uncertainty_policy": "zeros"
+  },
+  "model": "claude-sonnet-4-6",
+  "settings": {
+    "thinking": "adaptive",
+    "effort": "medium",
+    "max_tokens": 6000
+  },
+  "prompt_version": "tuner_system_v1",
+  "prompt_sha256": "729bd0b23957bb7aa2d376834d2b918ce37ea0171df0ae6c91b5047f6c2c97ab",
+  "history_digest": "8cba5c1f0b5b13fa713d1f63e6af4e74601aaffe5d4bc56f817e9caac4720d35",
+  "attempts": [],
+  "created_at": "2026-11-29 14:24:08",
+  "config_issues": [],
+  "diagnosis": "",
+  "rationale": "TPE (Bayesian optimisation) proposal from all finished trials."
+}

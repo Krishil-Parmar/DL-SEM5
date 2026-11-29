@@ -1,0 +1,33 @@
+{
+  "arm": "A2_llm_tuner",
+  "run": 4,
+  "tuner_seed": 4,
+  "trials_planned": 12,
+  "trials_done": 12,
+  "scores": [
+    0.750095107906058,
+    0.749261203702388,
+    0.7394596851911656,
+    0.7494180071987769,
+    0.7494179487496669,
+    0.7479507524997258,
+    0.747508404342911,
+    0.7498286203774889,
+    0.7467932934694039,
+    0.7493783249400623,
+    0.7500438804394453,
+    0.7499192599108996
+  ],
+  "selected_trial": 1,
+  "selected_score": 0.750095107906058,
+  "selected_config": {
+    "lr": 0.001,
+    "weight_decay": 0.0001,
+    "dropout": 0.2,
+    "label_smoothing": 0.0,
+    "aug_strength": 0.5,
+    "uncertainty_policy": "zeros"
+  },
+  "device": "NVIDIA L4",
+  "total_seconds": 2275.8170330524445
+}

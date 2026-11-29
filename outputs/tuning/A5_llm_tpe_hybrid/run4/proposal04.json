@@ -1,0 +1,52 @@
+{
+  "arm": "A5_llm_tpe_hybrid",
+  "run": 4,
+  "trial": 4,
+  "source": "llm",
+  "config": {
+    "lr": 0.012,
+    "weight_decay": 1e-06,
+    "dropout": 0.0,
+    "label_smoothing": 0.1,
+    "aug_strength": 0.8,
+    "uncertainty_policy": "zeros"
+  },
+  "model": "claude-sonnet-4-6",
+  "settings": {
+    "thinking": "adaptive",
+    "effort": "medium",
+    "max_tokens": 6000
+  },
+  "prompt_version": "tuner_system_v1",
+  "prompt_sha256": "729bd0b23957bb7aa2d376834d2b918ce37ea0171df0ae6c91b5047f6c2c97ab",
+  "history_digest": "d1554e10d8244cb6334ba70993b8a72e8926394a5d5474c90644b57af7613bfb",
+  "attempts": [
+    {
+      "attempt": 1,
+      "response_id": "msg_011ChXMzExUjzVXUHt6NphUb",
+      "stop_reason": "end_turn",
+      "error": null,
+      "usage": {
+        "input_tokens": 927,
+        "output_tokens": 1136,
+        "cache_read_input_tokens": 1507,
+        "cache_creation_input_tokens": 0
+      },
+      "usd": 0.020273,
+      "raw_text": "{\"config\":{\"lr\":0.012,\"weight_decay\":1e-06,\"dropout\":0.0,\"label_smoothing\":0.1,\"aug_strength\":0.8,\"uncertainty_policy\":\"zeros\"},\"diagnosis\":\"All three trials show mild underfitting (train AUROC ~0.77 vs val ~0.75) with small gap, suggesting regularization is not the bottleneck. Val loss still declining at epoch 6.\",\"rationale\":\"Explore high-LR, low-weight-decay, no-dropout corner with strong augmentation to teach TPE about this region and potentially close the underfitting gap within 6 short epochs.\"}",
+      "thinking_summary": "Looking at the results so far:\n\n- Trial 1 (default): lr=0.001, best score 0.7499\n- Trial 2: lr=0.005, higher LR with more regularization, score 0.7473\n- Trial 3: lr=0.003, ones policy, score 0.7412\n\nThe best is trial 1. The gap_auroc is small (~0.03) suggesting mild underfitting rather than overfitting. Val loss is still decreasing at epoch 6, suggesting more training would help, but we're fixed at 6 epochs.\n\nFor trial 4, I want to explore a different region to give TPE useful information. I'm going to try a higher learning rate around 0.01 and lower dropout, since the model looks like it's underfitting (train AUROC ~0.78 vs val ~0.75). I'll keep augmentation moderate, try the \"ignore\" uncertainty policy, and use moderate weight decay for this trial.\n\nWeighing a few more options for trial 4, I'm leaning toward a higher learning rate near 0.01 with lighter dropout, since the model looks like it's underfitting. I'm also considering a lower regularization setup to see whether that gives a stronger training signal.\n\nI'm weighing two options for trial 4 at opposite extremes: a very low learning rate with almost no regularization, or a high learning rate with strong regularization. Since the train-val gap is small, regularization doesn't seem to be the bottleneck, so I'm leaning toward exploring the high-LR end.\n\nI'm settling on a higher learning rate around 0.008 with moderate weight decay, lighter dropout and a different uncertainty policy for trial 4. Since the existing trials have avoided high learning rates and very low weight decay, I'm now considering a learning rate near 0.012 with almost no weight decay to cover that gap.\n\nI'm settling on a very low weight decay with no dropout, light label smoothing, and strong augmentation for trial 4, with the \"zeros\" uncertainty policy. That puts the run in the high-LR, low-regularization, high-augmentation corner that none of the earlier trials covered.\n\n"
+    }
+  ],
+  "created_at": "2026-11-29 14:17:44",
+  "raw_config": {
+    "lr": 0.012,
+    "weight_decay": 1e-06,
+    "dropout": 0.0,
+    "label_smoothing": 0.1,
+    "aug_strength": 0.8,
+    "uncertainty_policy": "zeros"
+  },
+  "config_issues": [],
+  "diagnosis": "All three trials show mild underfitting (train AUROC ~0.77 vs val ~0.75) with small gap, suggesting regularization is not the bottleneck. Val loss still declining at epoch 6.",
+  "rationale": "Explore high-LR, low-weight-decay, no-dropout corner with strong augmentation to teach TPE about this region and potentially close the underfitting gap within 6 short epochs."
+}

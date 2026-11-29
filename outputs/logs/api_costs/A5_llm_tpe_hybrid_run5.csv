@@ -1,0 +1,4 @@
+utc,model,tag,input_tokens,output_tokens,cache_read_tokens,cache_write_tokens,usd,cumulative_usd
+2026-11-29T14:45:09+00:00,claude-sonnet-4-6,A5_llm_tpe_hybrid/run5/trial02/try1,400,410,1507,0,0.007802,2.321954
+2026-11-29T14:48:19+00:00,claude-sonnet-4-6,A5_llm_tpe_hybrid/run5/trial03/try1,662,549,1507,0,0.010673,2.358392
+2026-11-29T14:51:36+00:00,claude-sonnet-4-6,A5_llm_tpe_hybrid/run5/trial04/try1,926,519,1507,0,0.011015,2.397985

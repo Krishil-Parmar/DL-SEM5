@@ -1,0 +1,52 @@
+{
+  "arm": "A2_llm_tuner",
+  "run": 2,
+  "trial": 8,
+  "source": "llm",
+  "config": {
+    "lr": 0.002,
+    "weight_decay": 0.0005,
+    "dropout": 0.2,
+    "label_smoothing": 0.1,
+    "aug_strength": 0.35,
+    "uncertainty_policy": "ignore"
+  },
+  "model": "claude-sonnet-4-6",
+  "settings": {
+    "thinking": "adaptive",
+    "effort": "medium",
+    "max_tokens": 6000
+  },
+  "prompt_version": "tuner_system_v1",
+  "prompt_sha256": "729bd0b23957bb7aa2d376834d2b918ce37ea0171df0ae6c91b5047f6c2c97ab",
+  "history_digest": "fe549532766293b78f1426111339ae4698fcd95929db1bea08a41c71b81eb6d0",
+  "attempts": [
+    {
+      "attempt": 1,
+      "response_id": "msg_011ChX9ywQekKChqwkhNvmZk",
+      "stop_reason": "end_turn",
+      "error": null,
+      "usage": {
+        "input_tokens": 1929,
+        "output_tokens": 564,
+        "cache_read_input_tokens": 1507,
+        "cache_creation_input_tokens": 0
+      },
+      "usd": 0.014699,
+      "raw_text": "{\"config\":{\"lr\":0.002,\"weight_decay\":0.0005,\"dropout\":0.2,\"label_smoothing\":0.1,\"aug_strength\":0.35,\"uncertainty_policy\":\"ignore\"},\"diagnosis\":\"All trials show improvement still ongoing at epoch 6, mild overfitting (~0.03 gap). Trial 5 best with lr=0.002, ignore policy. Scores tightly clustered; stronger weight decay may help regularize.\",\"rationale\":\"Keep best lr=0.002 and ignore policy from trial 5, increase weight_decay to 0.0005 and dropout to 0.2 to reduce the persistent train/val gap and improve generalisation.\"}",
+      "thinking_summary": "Looking at the results, the best so far is trial 5 with 0.7523. The scores are quite clustered around 0.75-0.752. \n\nKey observations:\n- Trial 1 (default): lr=0.001, zeros \u2192 0.7500\n- Trial 5: lr=0.002, ignore, label_smoothing=0.1, dropout=0.1, aug=0.3 \u2192 0.7523 (best)\n- Trials are still improving in the last epoch - models might need more training\n- The gap_auroc is consistently ~0.03, suggesting slight overfitting but not severe\nThe results are tight, so the ranking is hard to read from these scores alone. Lower learning rates look better, with 0.001 to 0.002 doing well, and the \"ignore\" uncertainty policy seems to be helping. Since the curves are still rising at epoch 6, I'm considering a slightly higher learning rate with more regularization to see whether that gets the models converging faster.\n\nI'm still working through the convergence question, and I think a somewhat higher learning rate could help the cosine schedule reach a better point. I'll try lr=0.002 with a bit more weight decay and dropout, keeping the rest of trial 5's settings.\n\n"
+    }
+  ],
+  "created_at": "2026-11-29 11:40:10",
+  "raw_config": {
+    "lr": 0.002,
+    "weight_decay": 0.0005,
+    "dropout": 0.2,
+    "label_smoothing": 0.1,
+    "aug_strength": 0.35,
+    "uncertainty_policy": "ignore"
+  },
+  "config_issues": [],
+  "diagnosis": "All trials show improvement still ongoing at epoch 6, mild overfitting (~0.03 gap). Trial 5 best with lr=0.002, ignore policy. Scores tightly clustered; stronger weight decay may help regularize.",
+  "rationale": "Keep best lr=0.002 and ignore policy from trial 5, increase weight_decay to 0.0005 and dropout to 0.2 to reduce the persistent train/val gap and improve generalisation."
+}

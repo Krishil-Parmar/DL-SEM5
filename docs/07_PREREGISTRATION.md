@@ -33,7 +33,7 @@ If something must change after the freeze:
 | Pilot | Tag `pilot_a2`: 4 trials on an Apple M3, validation only. Never reported |
 
 - [x] **Frozen** — date: 2026-11-29 17:53 AEDT · frozen by: Krishil (LLM-arm teammate), via Claude Code, before any official A2 run and before any audit number existed
-- [ ] Audit predictions unsealed — date: ________ (only after all 6 A2 runs are complete)
+- [x] Audit predictions unsealed — date: 2026-11-30 ~07:59 AEDT, once, by Aarav (launcher §8 on a Colab L4), after all 6 A2 runs (and 6 A5 + 6 A3) were complete at 12/12 trials
 
 ## Amendments
 

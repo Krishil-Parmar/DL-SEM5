@@ -1,0 +1,33 @@
+{
+  "arm": "A3_llm_coach",
+  "run": 0,
+  "tuner_seed": 0,
+  "trials_planned": 12,
+  "trials_done": 12,
+  "scores": [
+    0.7491970472939042,
+    0.7519907550899546,
+    0.7495238516067229,
+    0.748135385435347,
+    0.7542049730714795,
+    0.7408518756957239,
+    0.7517097581769144,
+    0.7541098057399991,
+    0.7531482974543585,
+    0.7508316988299902,
+    0.7514870914682132,
+    0.7518698523535841
+  ],
+  "selected_trial": 5,
+  "selected_score": 0.7542049730714795,
+  "selected_config": {
+    "lr": 0.002,
+    "weight_decay": 0.0003,
+    "dropout": 0.05,
+    "label_smoothing": 0.1,
+    "aug_strength": 0.6,
+    "uncertainty_policy": "ignore"
+  },
+  "device": "NVIDIA L4",
+  "total_seconds": 2306.232823371887
+}

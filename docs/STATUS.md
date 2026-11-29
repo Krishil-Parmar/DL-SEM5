@@ -1,13 +1,13 @@
 # STATUS — read me first, update me last
 
-_Last updated: 2026-11-29 21:35: handed over to Aarav (**see `HANDOVER.md`**). Protocol frozen plus amendments 1–2. Next: official LLM runs on a Colab L4 with Aarav's Anthropic API key_
+_Last updated: 2026-11-30 09:30: **all official runs done, audit unsealed once, notebook re-run**. Next: slides (docs/06)_
 
-## Current phase: **Phase 3: LLM tuner arm (A2). Code frozen at `b569b77`; official runs not started.**
+## Current phase: **Phase 4: results in, presentation. All 30 official runs complete on a Colab L4; audit unsealed 2026-11-30.**
 Phase 3 work is on branch **`phase3-llm-tuner`** (branched from `phase1-2-conventional`). Don't touch `main`.
 
 ### Phase 3 summary (LLM arm, teammate)
 - **Model:** Claude **Sonnet 4.6** on **Amazon Bedrock** (`au.anthropic.claude-sonnet-4-6`, AWS profile **VELM**; D20). The `unibucks` account has 0 Bedrock quota, and VELM has quota only for Sonnet 4.6, so Opus wasn't possible.
-- **Budget:** API cap **US$15** (D21). Spent so far: **$0.05** (connectivity check, smoke test, pilot).
+- **Budget:** API cap **US$15** (D21). Spent in total: **$2.78** (all official LLM runs plus checks, smoke tests and pilot; 2026-11-30).
 - **Code:** `src/tuners.LLMTuner` and `src/llm_client.py`; prompt `prompts/tuner_system_v1.md`. The mocked self-test (`python -m src.tuners`) passes. The real end-to-end smoke test passes, as do both credential paths (profile, and env keys with a session token).
 - **Pilot** (`pilot_a2`, Apple M3, validation only, never reported): complete, 4 trials.
   - Scores: 0.7484 (default), then the LLM's picks 0.7504, 0.7486 and 0.7474. Selected: trial 2.
@@ -70,10 +70,8 @@ Phase 3 work is on branch **`phase3-llm-tuner`** (branched from `phase1-2-conven
 ## Next actions (in order)
 | # | Who | Task |
 |---|---|---|
-| 1 | **Aarav** (see `HANDOVER.md` §3–4) | **Official LLM runs on a Colab L4 with the Anthropic API** (`LLM_PROVIDER=anthropic`, amendment 2). The older Bedrock steps below are a fallback only:<br>(a) The `DL-SEM5` Drive folder is shared with you, and you've added it as a shortcut in My Drive. Or run from Aarav's account.<br>(b) Open `https://colab.research.google.com/github/Krishil-Parmar/DL-SEM5/blob/phase3-llm-tuner/scripts/colab_runner.ipynb`.<br>(c) Runtime → Change runtime type → **L4**.<br>(d) On the Mac, run `aws sts get-session-token --profile VELM --duration-seconds 43200`. Paste the three values into Colab Secrets as `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY` and `AWS_SESSION_TOKEN`, with notebook access ON.<br>(e) Runtime → Run all. The launcher queues **all 6 A2 runs first** (frozen code `b569b77`), then the A5 and A3 runs (amendment code `af6a01c`), 3 at a time. That's about 18 runs × 40 min / 3, roughly **4 h** on one L4. A rerun after a disconnect resumes and replays saved proposals and coach decisions. If time runs short, unseal once A2 is complete; each exploratory arm needs at least 3 complete runs to be analysed. |
-| 2 | Human | When section 6 of the launcher shows **6/6 A2 runs complete**, plus as many A5 and A3 runs as time allows, set `UNSEAL_NOW = True` in section 8 and run it **once**. It writes `headline.csv`, `e2_*.csv` and `e2_*.png` to Drive |
-| 3 | Agent | Bring Drive `repo/outputs` into the repo (sync or download), re-run `notebooks/main.ipynb` (§7–12 load the results), fill in the slide numbers from the notebook, tick "unsealed" in docs/07, then update STATUS |
-| 4 | Human | Open a PR `phase3-llm-tuner` → `main` when the team is ready |
+| 1 | Aarav + agent | Build the slides from `notebooks/main.ipynb` (docs/06, including slide 12b). Change any "Opus" wording to **Claude Sonnet 4.6 via the Anthropic API**. Headline wording: "slightly ahead but did not clearly beat" (docs/07 rule: CI low > 0 but p = 0.0625 ≥ 0.05) |
+| 2 | Human | Open a PR `phase3-llm-tuner` → `main` when the team is ready |
 
 ## Open questions
 | Question | Answer |
@@ -89,6 +87,22 @@ Phase 3 work is on branch **`phase3-llm-tuner`** (branched from `phase1-2-conven
 - None. (Push access was granted on 2026-11-29 and the branch is pushed.)
 
 ## Log (newest first)
+- **2026-11-30 (09:30)**: Official LLM runs complete, audit unsealed **once**, notebook re-run.
+  - **Runs:** A2, A5 and A3 × 6 runs × 12/12 trials on a Colab L4 (Anthropic API, `claude-sonnet-4-6`). The queue started 2026-11-29 22:17 AEDT and finished about 02:21. All 30 runs (C1, C2, A2, A5, A3) are complete.
+  - **Unseal:** launcher §8 at about 07:59 AEDT, by Aarav. docs/07 is ticked.
+  - **Primary result (audit mean AUROC, 5,001 images):**
+    - A2 **0.7632** vs C2 **0.7616**, C1 0.7624.
+    - A2 − C2 = **+0.0016** (95% bootstrap CI +0.0005 to +0.0024; patient-bootstrap CI +0.0004 to +0.0028).
+    - A2 ahead in 5/6 runs. Exact Wilcoxon **p = 0.0625**.
+    - Under the docs/07 rule, the wording is "**did not clearly beat**", because p ≥ 0.05.
+  - **Secondary (Holm):**
+    - A2 − C1 is +0.0008 (p_holm 1.0).
+    - Optimism gap: A2 −0.0106 vs C2 −0.0101. Audit is above validation for every arm, so there is no validation over-fitting (p_holm 1.0).
+    - official_valid (202 images, radiologist labels): A2 0.842 vs C2 0.834 (p_holm 0.31).
+  - **Exploratory:** A5 0.7621 (vs C2 +0.0005), A3 0.7633 (vs A2 +0.0001), both Holm p = 1.0.
+  - **Caveat:** the A2 − C2 gap is the size of the measured CUDA noise floor (0.001–0.002).
+  - **Cost:** **$2.78** of the $15 cap across all logs. The official A2 runs made 294 calls ($2.62); the rest was the A5 and A3 arms plus checks. `headline.csv` says $2.74, because Colab didn't have the local smoke-test and pilot logs (about $0.035). Notebook §10 and §12 use the full $2.78.
+  - **Notebook:** runs top to bottom on the M3 (`dl-sem5-venv` kernel). The §12 headline now prints 4 decimal places, the win count and p, and the cost from all logs. "Amazon Bedrock" wording was changed to the Anthropic API (amendment 2).
 - **2026-11-29 (21:35)**: Handover to Aarav, who has Claude API access.
   - Amendment 2 / D24: the official LLM runs use the Anthropic API (`claude-sonnet-4-6`, the same model as on Bedrock), with one provider for all runs.
   - The launcher got a provider switch (`LLM_PROVIDER`) with Colab Secrets or hidden-prompt keys.

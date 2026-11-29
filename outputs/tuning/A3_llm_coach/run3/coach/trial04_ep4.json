@@ -1,0 +1,36 @@
+{
+  "arm": "A3_llm_coach",
+  "run": 3,
+  "trial": 4,
+  "after_epoch": 4,
+  "source": "llm",
+  "action": {
+    "lr_multiplier": 1.0,
+    "weight_decay_multiplier": 1.0,
+    "dropout_delta": 0.0,
+    "aug_delta": 0.0,
+    "control": "rollback_to_best"
+  },
+  "action_issues": [],
+  "reason": "Val loss jumped at epoch 4 while AUROC dipped; rollback to epoch 3 weights for final 2 epochs.",
+  "model": "claude-sonnet-4-6",
+  "settings": {
+    "thinking": "adaptive",
+    "effort": "low",
+    "max_tokens": 2000
+  },
+  "prompt_version": "coach_v1",
+  "prompt_sha256": "9b1d00e4f0ff534ef406c931278d3716f17566d56784b5912eddb8d89e00ae8a",
+  "message_digest": "506e872e985e31d7177a94a9fdefcba7566b1d66a5fe64edd11c1b969b0cd92c",
+  "attempts": [
+    {
+      "attempt": 1,
+      "stop_reason": "end_turn",
+      "error": null,
+      "usd": 0.002531,
+      "raw_text": "{\"lr_multiplier\":1,\"weight_decay_multiplier\":1,\"dropout_delta\":0,\"aug_delta\":0,\"control\":\"rollback_to_best\",\"reason\":\"Val loss jumped at epoch 4 while AUROC dipped; rollback to epoch 3 weights for final 2 epochs.\"}"
+    }
+  ],
+  "replaced_stale": false,
+  "created_at": "2026-11-29 14:11:15"
+}

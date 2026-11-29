@@ -1,0 +1,114 @@
+
+=== 2026-11-29 14:06:55 /usr/bin/python3 /content/DL-SEM5-code-af6a01c/scripts/run_tuner.py --arm A5_llm_tpe_hybrid --run 4 --device cuda
+[A5_llm_tpe_hybrid run4] device=NVIDIA L4 epochs=6 limit_train=None resume_from=0 out=/content/drive/MyDrive/DL-SEM5/repo/outputs/tuning/A5_llm_tpe_hybrid/run4
+trial 01/12 seed=4001 lr=0.001 weight_decay=0.0001 dropout=0.2 label_smoothing=0 aug_strength=0.5 uncertainty_policy=zeros
+  ep1 loss 0.4573/0.5056 valAUROC 0.6660 (open 0.6557 guarded 0.6737) gapAUROC +0.015 42.8s
+  ep2 loss 0.4056/0.4358 valAUROC 0.7021 (open 0.6920 guarded 0.7093) gapAUROC +0.017 30.4s
+  ep3 loss 0.3929/0.4132 valAUROC 0.7317 (open 0.7233 guarded 0.7376) gapAUROC +0.019 27.4s
+  ep4 loss 0.3845/0.3908 valAUROC 0.7410 (open 0.7362 guarded 0.7432) gapAUROC +0.026 27.1s
+  ep5 loss 0.3763/0.4137 valAUROC 0.7470 (open 0.7428 guarded 0.7491) gapAUROC +0.024 30.4s
+  ep6 loss 0.3692/0.3899 valAUROC 0.7499 (open 0.7456 guarded 0.7518) gapAUROC +0.030 29.0s
+trial 01 done: val_mean_auroc=0.7499 (215s)
+trial 02/12 seed=4002 lr=0.005 weight_decay=0.001 dropout=0.3 label_smoothing=0.1 aug_strength=0.6 uncertainty_policy=ignore
+  LLM [llm] diagnosis: Trial 1 shows mild overfitting (gap~0.03), stable learning, but Atelectasis and Consolidation are weak. Room to improve with stronger regularization.
+  LLM rationale: Higher LR + stronger weight decay/dropout/smoothing explores a different regularization regime. Ignoring uncertain labels reduces noisy supervision. Informative for TPE.
+  ep1 loss 0.5106/0.4663 valAUROC 0.6528 (open 0.6451 guarded 0.6594) gapAUROC +0.013 29.0s
+  ep2 loss 0.4872/0.4465 valAUROC 0.6907 (open 0.6789 guarded 0.7010) gapAUROC +0.021 30.3s
+  ep3 loss 0.4751/0.4123 valAUROC 0.7191 (open 0.7116 guarded 0.7244) gapAUROC +0.026 29.9s
+  ep4 loss 0.4657/0.4030 valAUROC 0.7335 (open 0.7283 guarded 0.7364) gapAUROC +0.024 25.3s
+  ep5 loss 0.4600/0.3954 valAUROC 0.7455 (open 0.7399 guarded 0.7486) gapAUROC +0.028 30.3s
+  ep6 loss 0.4535/0.3961 valAUROC 0.7473 (open 0.7429 guarded 0.7496) gapAUROC +0.030 28.8s
+trial 02 done: val_mean_auroc=0.7473 (191s)
+trial 03/12 seed=4003 lr=0.003 weight_decay=0.0003 dropout=0.1 label_smoothing=0.05 aug_strength=0.3 uncertainty_policy=ones
+  LLM [llm] diagnosis: Both trials show small train/val gap suggesting mild underfitting. Model still improving at epoch 6. 'ones' policy untested; Atelectasis/Consolidation consistently weakest.
+  LLM rationale: Lower dropout and aug to reduce underfitting, moderate lr, 'ones' for uncertain labels to boost positive signal on weak findings. Covers a distinct region for TPE.
+  ep1 loss 0.5566/0.4462 valAUROC 0.6800 (open 0.6683 guarded 0.6896) gapAUROC +0.013 30.3s
+  ep2 loss 0.5321/0.4671 valAUROC 0.6978 (open 0.6920 guarded 0.7011) gapAUROC +0.018 29.6s
+  ep3 loss 0.5204/0.4337 valAUROC 0.7271 (open 0.7217 guarded 0.7303) gapAUROC +0.022 30.3s
+  ep4 loss 0.5104/0.4285 valAUROC 0.7303 (open 0.7220 guarded 0.7358) gapAUROC +0.023 22.5s
+  ep5 loss 0.5014/0.4276 valAUROC 0.7392 (open 0.7308 guarded 0.7449) gapAUROC +0.026 30.3s
+  ep6 loss 0.4930/0.4225 valAUROC 0.7412 (open 0.7337 guarded 0.7461) gapAUROC +0.028 29.4s
+trial 03 done: val_mean_auroc=0.7412 (189s)
+trial 04/12 seed=4004 lr=0.012 weight_decay=1e-06 dropout=0 label_smoothing=0.1 aug_strength=0.8 uncertainty_policy=zeros
+  LLM [llm] diagnosis: All three trials show mild underfitting (train AUROC ~0.77 vs val ~0.75) with small gap, suggesting regularization is not the bottleneck. Val loss still declining at epoch 6.
+  LLM rationale: Explore high-LR, low-weight-decay, no-dropout corner with strong augmentation to teach TPE about this region and potentially close the underfitting gap within 6 short epochs.
+  ep1 loss 0.4982/0.4366 valAUROC 0.6567 (open 0.6597 guarded 0.6524) gapAUROC +0.012 30.0s
+  ep2 loss 0.4796/0.4386 valAUROC 0.6855 (open 0.6826 guarded 0.6863) gapAUROC +0.016 30.2s
+  ep3 loss 0.4676/0.4222 valAUROC 0.7140 (open 0.7123 guarded 0.7135) gapAUROC +0.018 30.1s
+  ep4 loss 0.4608/0.4050 valAUROC 0.7264 (open 0.7222 guarded 0.7289) gapAUROC +0.024 24.4s
+  ep5 loss 0.4538/0.3955 valAUROC 0.7406 (open 0.7367 guarded 0.7423) gapAUROC +0.024 30.3s
+  ep6 loss 0.4485/0.3910 valAUROC 0.7428 (open 0.7398 guarded 0.7435) gapAUROC +0.024 29.1s
+trial 04 done: val_mean_auroc=0.7428 (192s)
+trial 05/12 seed=4005 lr=0.000104 weight_decay=3.46e-05 dropout=0.24 label_smoothing=0.11 aug_strength=0.815 uncertainty_policy=zeros
+  [tpe] Bayesian-optimisation proposal (hybrid arm, no LLM call)
+  ep1 loss 0.5420/0.4428 valAUROC 0.6555 (open 0.6562 guarded 0.6536) gapAUROC +0.010 30.1s
+  ep2 loss 0.4889/0.4223 valAUROC 0.6893 (open 0.6848 guarded 0.6906) gapAUROC +0.014 29.2s
+  ep3 loss 0.4798/0.4273 valAUROC 0.7143 (open 0.7122 guarded 0.7136) gapAUROC +0.014 30.4s
+  ep4 loss 0.4726/0.4074 valAUROC 0.7226 (open 0.7189 guarded 0.7237) gapAUROC +0.020 29.2s
+  ep5 loss 0.4687/0.4119 valAUROC 0.7283 (open 0.7257 guarded 0.7285) gapAUROC +0.020 25.7s
+  ep6 loss 0.4663/0.4086 valAUROC 0.7289 (open 0.7251 guarded 0.7303) gapAUROC +0.021 30.4s
+trial 05 done: val_mean_auroc=0.7289 (192s)
+trial 06/12 seed=4006 lr=0.000538 weight_decay=2.07e-05 dropout=0.0781 label_smoothing=0.157 aug_strength=0.0901 uncertainty_policy=zeros
+  [tpe] Bayesian-optimisation proposal (hybrid arm, no LLM call)
+  ep1 loss 0.5270/0.4418 valAUROC 0.6904 (open 0.6789 guarded 0.6997) gapAUROC +0.015 28.6s
+  ep2 loss 0.5014/0.4520 valAUROC 0.7142 (open 0.7058 guarded 0.7199) gapAUROC +0.026 30.5s
+  ep3 loss 0.4929/0.4234 valAUROC 0.7275 (open 0.7177 guarded 0.7352) gapAUROC +0.020 28.9s
+  ep4 loss 0.4875/0.4129 valAUROC 0.7398 (open 0.7343 guarded 0.7430) gapAUROC +0.033 30.2s
+  ep5 loss 0.4812/0.4094 valAUROC 0.7459 (open 0.7402 guarded 0.7495) gapAUROC +0.041 28.1s
+  ep6 loss 0.4766/0.4016 valAUROC 0.7490 (open 0.7434 guarded 0.7526) gapAUROC +0.044 26.6s
+trial 06 done: val_mean_auroc=0.7490 (190s)
+trial 07/12 seed=4007 lr=0.000128 weight_decay=0.00889 dropout=0.287 label_smoothing=0.0721 aug_strength=0.222 uncertainty_policy=zeros
+  [tpe] Bayesian-optimisation proposal (hybrid arm, no LLM call)
+  ep1 loss 0.5136/0.5118 valAUROC 0.6639 (open 0.6594 guarded 0.6670) gapAUROC +0.011 30.3s
+  ep2 loss 0.4625/0.4197 valAUROC 0.7018 (open 0.6963 guarded 0.7050) gapAUROC +0.023 29.3s
+  ep3 loss 0.4506/0.4083 valAUROC 0.7253 (open 0.7205 guarded 0.7282) gapAUROC +0.020 30.2s
+  ep4 loss 0.4417/0.4387 valAUROC 0.7273 (open 0.7222 guarded 0.7301) gapAUROC +0.026 29.1s
+  ep5 loss 0.4367/0.3993 valAUROC 0.7347 (open 0.7301 guarded 0.7372) gapAUROC +0.031 30.4s
+  ep6 loss 0.4332/0.3981 valAUROC 0.7376 (open 0.7321 guarded 0.7412) gapAUROC +0.030 26.2s
+trial 07 done: val_mean_auroc=0.7376 (192s)
+trial 08/12 seed=4008 lr=0.0021 weight_decay=2.39e-06 dropout=0.339 label_smoothing=0.0177 aug_strength=0.822 uncertainty_policy=zeros
+  [tpe] Bayesian-optimisation proposal (hybrid arm, no LLM call)
+  ep1 loss 0.4612/0.6224 valAUROC 0.6563 (open 0.6496 guarded 0.6615) gapAUROC +0.006 28.4s
+  ep2 loss 0.4238/0.4137 valAUROC 0.7049 (open 0.6999 guarded 0.7079) gapAUROC +0.021 24.7s
+  ep3 loss 0.4108/0.4114 valAUROC 0.7172 (open 0.7103 guarded 0.7217) gapAUROC +0.023 17.0s
+  ep4 loss 0.4034/0.4084 valAUROC 0.7335 (open 0.7267 guarded 0.7380) gapAUROC +0.024 20.2s
+  ep5 loss 0.3950/0.3964 valAUROC 0.7451 (open 0.7390 guarded 0.7491) gapAUROC +0.024 17.2s
+  ep6 loss 0.3888/0.3902 valAUROC 0.7469 (open 0.7432 guarded 0.7485) gapAUROC +0.026 20.2s
+trial 08 done: val_mean_auroc=0.7469 (141s)
+trial 09/12 seed=4009 lr=0.0202 weight_decay=2.79e-05 dropout=0.23 label_smoothing=0.0604 aug_strength=0.353 uncertainty_policy=zeros
+  [tpe] Bayesian-optimisation proposal (hybrid arm, no LLM call)
+  ep1 loss 0.4769/0.4612 valAUROC 0.6397 (open 0.6381 guarded 0.6400) gapAUROC +0.023 18.2s
+  ep2 loss 0.4611/0.4379 valAUROC 0.6717 (open 0.6733 guarded 0.6679) gapAUROC +0.023 18.8s
+  ep3 loss 0.4489/0.4180 valAUROC 0.6915 (open 0.6872 guarded 0.6939) gapAUROC +0.021 28.3s
+  ep4 loss 0.4386/0.4247 valAUROC 0.7188 (open 0.7115 guarded 0.7245) gapAUROC +0.019 26.1s
+  ep5 loss 0.4302/0.3923 valAUROC 0.7391 (open 0.7332 guarded 0.7432) gapAUROC +0.019 30.3s
+  ep6 loss 0.4235/0.3879 valAUROC 0.7421 (open 0.7380 guarded 0.7441) gapAUROC +0.023 29.3s
+trial 09 done: val_mean_auroc=0.7421 (166s)
+trial 10/12 seed=4010 lr=0.000123 weight_decay=0.000702 dropout=0.0261 label_smoothing=0.194 aug_strength=0.896 uncertainty_policy=zeros
+  [tpe] Bayesian-optimisation proposal (hybrid arm, no LLM call)
+  ep1 loss 0.5567/0.4547 valAUROC 0.6540 (open 0.6541 guarded 0.6524) gapAUROC +0.009 30.3s
+  ep2 loss 0.5282/0.4338 valAUROC 0.6935 (open 0.6914 guarded 0.6934) gapAUROC +0.022 30.4s
+  ep3 loss 0.5197/0.4527 valAUROC 0.7147 (open 0.7084 guarded 0.7191) gapAUROC +0.025 10.2s
+  ep4 loss 0.5137/0.4264 valAUROC 0.7260 (open 0.7212 guarded 0.7284) gapAUROC +0.025 28.8s
+  ep5 loss 0.5101/0.4161 valAUROC 0.7334 (open 0.7295 guarded 0.7355) gapAUROC +0.026 30.2s
+  ep6 loss 0.5081/0.4165 valAUROC 0.7353 (open 0.7304 guarded 0.7382) gapAUROC +0.025 27.9s
+trial 10 done: val_mean_auroc=0.7353 (175s)
+trial 11/12 seed=4011 lr=0.000923 weight_decay=0.0046 dropout=0.175 label_smoothing=0.0714 aug_strength=0.584 uncertainty_policy=zeros
+  [tpe] Bayesian-optimisation proposal (hybrid arm, no LLM call)
+  ep1 loss 0.4864/0.4486 valAUROC 0.6738 (open 0.6670 guarded 0.6783) gapAUROC +0.013 30.3s
+  ep2 loss 0.4558/0.4041 valAUROC 0.7071 (open 0.7050 guarded 0.7075) gapAUROC +0.019 27.5s
+  ep3 loss 0.4448/0.4130 valAUROC 0.7289 (open 0.7221 guarded 0.7329) gapAUROC +0.022 30.4s
+  ep4 loss 0.4373/0.3924 valAUROC 0.7428 (open 0.7379 guarded 0.7450) gapAUROC +0.022 16.2s
+  ep5 loss 0.4312/0.3944 valAUROC 0.7502 (open 0.7468 guarded 0.7514) gapAUROC +0.024 17.1s
+  ep6 loss 0.4258/0.3909 valAUROC 0.7508 (open 0.7471 guarded 0.7523) gapAUROC +0.028 20.2s
+trial 11 done: val_mean_auroc=0.7508 (156s)
+trial 12/12 seed=4012 lr=0.000744 weight_decay=0.007 dropout=0.148 label_smoothing=0.0692 aug_strength=0.629 uncertainty_policy=zeros
+  [tpe] Bayesian-optimisation proposal (hybrid arm, no LLM call)
+  ep1 loss 0.4937/0.4787 valAUROC 0.6783 (open 0.6739 guarded 0.6805) gapAUROC +0.019 17.1s
+  ep2 loss 0.4537/0.4327 valAUROC 0.7116 (open 0.7067 guarded 0.7142) gapAUROC +0.016 20.1s
+  ep3 loss 0.4425/0.3989 valAUROC 0.7316 (open 0.7261 guarded 0.7347) gapAUROC +0.024 18.2s
+  ep4 loss 0.4355/0.3930 valAUROC 0.7425 (open 0.7348 guarded 0.7479) gapAUROC +0.021 28.5s
+  ep5 loss 0.4296/0.3903 valAUROC 0.7513 (open 0.7468 guarded 0.7537) gapAUROC +0.025 26.3s
+  ep6 loss 0.4239/0.3888 valAUROC 0.7529 (open 0.7479 guarded 0.7558) gapAUROC +0.026 27.6s
+trial 12 done: val_mean_auroc=0.7529 (153s)
+[A5_llm_tpe_hybrid run4] selected trial 12 val_mean_auroc=0.7529  total 2152s

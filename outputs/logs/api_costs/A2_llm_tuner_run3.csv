@@ -1,0 +1,12 @@
+utc,model,tag,input_tokens,output_tokens,cache_read_tokens,cache_write_tokens,usd,cumulative_usd
+2026-11-29T11:59:09+00:00,claude-sonnet-4-6,A2_llm_tuner/run3/trial02/try1,350,429,1507,0,0.007937,0.664921
+2026-11-29T12:00:29+00:00,claude-sonnet-4-6,A2_llm_tuner/run3/trial03/try1,615,379,1507,0,0.007982,0.672903
+2026-11-29T12:03:53+00:00,claude-sonnet-4-6,A2_llm_tuner/run3/trial04/try1,880,696,1507,0,0.013532,0.703083
+2026-11-29T12:07:18+00:00,claude-sonnet-4-6,A2_llm_tuner/run3/trial05/try1,1142,445,1507,0,0.010553,0.733887
+2026-11-29T12:10:48+00:00,claude-sonnet-4-6,A2_llm_tuner/run3/trial06/try1,1404,554,1507,0,0.012974,0.746861
+2026-11-29T12:14:19+00:00,claude-sonnet-4-6,A2_llm_tuner/run3/trial07/try1,1668,698,1507,0,0.015926,0.791072
+2026-11-29T12:17:48+00:00,claude-sonnet-4-6,A2_llm_tuner/run3/trial08/try1,1931,821,1507,0,0.018560,0.837278
+2026-11-29T12:21:07+00:00,claude-sonnet-4-6,A2_llm_tuner/run3/trial09/try1,2198,640,1507,0,0.016646,0.883757
+2026-11-29T12:24:07+00:00,claude-sonnet-4-6,A2_llm_tuner/run3/trial10/try1,2463,632,1507,0,0.017321,0.930785
+2026-11-29T12:26:58+00:00,claude-sonnet-4-6,A2_llm_tuner/run3/trial11/try1,2725,652,1507,0,0.018407,0.993449
+2026-11-29T12:30:05+00:00,claude-sonnet-4-6,A2_llm_tuner/run3/trial12/try1,2990,580,1507,0,0.018122,1.050626
