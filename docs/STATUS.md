@@ -1,8 +1,8 @@
 # STATUS — read me first, update me last
 
-_Last updated: 2026-11-29 (early morning): Phases 1–2 done on the M3 pilot; next is the Colab A100 run (human)_
+_Last updated: 2026-11-29 (midday): Phase 2 complete on Colab (L4). Next: the teammate's LLM arm (A2)_
 
-## Current phase: **Phase 2: conventional DL.** The code is done; the official A100 runs on Colab are next.
+## Current phase: **Phase 2 done. Phase 3 (LLM tuner, A2) is next, done by the teammate.**
 Work is on branch **`phase1-2-conventional`**. It is local only, because pushing to `Krishil-Parmar/DL-SEM5` returned 403 for `saxenaaarav3103` (see the blockers below). Don't touch `main`.
 
 **Scope gate from the team:** the agent goes up to, but not including, the Claude API step. The LLM tuner arm (A2) is done by a teammate (docs/05).
@@ -42,19 +42,22 @@ Work is on branch **`phase1-2-conventional`**. It is local only, because pushing
   | C1 random | 0.7511 | 12 | 0.727–0.751 | 2.4 h |
   | C2 TPE | 0.7534 | 7 | 0.725–0.753 | 2.5 h |
 
-  Trial 1 (DEFAULT_CONFIG, same seed) scored 0.7484 in **both** arms, so the paired design reproduces exactly. A learning rate near 1e-3 is best; lr > 1e-2 costs about 0.015–0.02.
+  Trial 1 (DEFAULT_CONFIG, same seed) scored 0.7484 in **both** arms, so on the M3 the paired design reproduces exactly (not on CUDA; see below). A learning rate near 1e-3 is best; lr > 1e-2 costs about 0.015–0.02.
   **Heads-up for the analysis:** the whole search spans only about 0.03 AUROC, and best-of-12 differences between tuners are about 0.002. Expect arm differences to be small relative to run-to-run noise, so the paired 6-run design and the honest-wording plan (docs/06 §2) matter.
-- [x] Colab launcher `scripts/colab_runner.ipynb` (built and smoke-tested locally on CPU; not yet run on CUDA) and notebook §4–6. Code and data are already pushed to Drive (`My Drive/DL-SEM5/repo`, `.../data`).
-- E1 pilot (M3): **CNN 0.748 vs MLP 0.696** pooled-val mean AUROC after 6 epochs, which supports tuning the CNN. The A100 rerun gives the reported numbers.
+- [x] **Official conventional runs on Colab, NVIDIA L4** (A100 and G4 were unavailable; L4: 11.1 s train + 1.7 s eval per epoch). All 12 runs × 12 trials finished with no failures; about 40 min per run, 3 runs in parallel. `outputs/tables/tuning_val_summary.csv`, figure `e2_val_progress.png`. **Validation only; the audit split is still sealed.**
+  - E1 (L4): **CNN 0.749 vs MLP 0.695** (`e1_models.csv`)
+  - Best validation AUROC per run: **C1 random 0.7510 ± 0.0008**, **C2 TPE 0.7516 ± 0.0014** (mean ± SD over 6 runs). Paired C2−C1 differences per run: +0.0014, +0.0020, −0.0004, −0.0016, −0.0010, +0.0026.
+  - In 5 of 12 runs, trial 1 (the default) was already the best. Tuning moves validation AUROC very little on this setup.
+  - **GPU nondeterminism:** trial 1 has the same config and seed in both arms, but on CUDA the scores differ by up to 0.002 (SD about 0.0013) because of cuDNN autotune and bf16. On the M3 they matched exactly. This noise floor is about as large as the C1/C2 gap. Report it as a measured noise floor in the evaluation slide. A2 must use the **same settings on an L4**, with no deterministic mode, so it gets the same noise.
+- [x] Colab launcher `scripts/colab_runner.ipynb` (ran end to end on a Colab L4, 2026-11-29) and notebook §4–6. Code and data are already pushed to Drive (`My Drive/DL-SEM5/repo`, `.../data`).
+- E1 pilot (M3): **CNN 0.748 vs MLP 0.696** pooled-val mean AUROC after 6 epochs, which supports tuning the CNN. Superseded by the L4 run above.
 
 ## Next actions (in order)
 | # | Who | Task |
 |---|---|---|
-| 1 | **Human** | (Code is already on Drive; rerun `scripts/sync_drive.sh push` only if code changed.) On Colab (account with AI Pro), open `My Drive/DL-SEM5/repo/scripts/colab_runner.ipynb`, choose an A100 runtime and click **Run all**. It times an epoch, runs E1 and then C1 + C2 × 6 paired runs, about 1–2 h. If it disconnects, rerun; it resumes. |
-| 2 | **Human** | Afterwards on the Mac: `scripts/sync_drive.sh pull`, then re-execute `notebooks/main.ipynb` |
-| 3 | **Human** | Fix repo access: Krishil adds `saxenaaarav3103` as a collaborator, then `git push -u origin phase1-2-conventional` |
-| 4 | Teammate | **LLM arm (A2):** API key in `.env`, prompt + `LLMTuner` in `src/tuners.py` (docs/05), ≤ $1 pilot, **freeze docs/07**, then 6 runs |
-| 5 | After 4 | Unseal the audit split (`scripts/unseal_and_evaluate.py`, not written yet), §7–12, slides |
+| 1 | **Human** | Fix repo access: Krishil adds `saxenaaarav3103` as a collaborator, then `git push -u origin phase1-2-conventional` |
+| 2 | Teammate | **LLM arm (A2):** API key in `.env`, prompt + `LLMTuner` in `src/tuners.py` (docs/05), ≤ $1 pilot, **freeze docs/07**, then 6 runs on a Colab **L4**, the same GPU as C1/C2 (add the arm to `run_tuner.py --arm` choices and to the launcher's arms list) |
+| 3 | After 2 | Unseal the audit split (`scripts/unseal_and_evaluate.py`, not written yet), §7–12, slides |
 
 ## Open questions
 | Question | Answer |
@@ -63,13 +66,14 @@ Work is on branch **`phase1-2-conventional`**. It is local only, because pushing
 | Team members & who owns what? | Groups of 3–4 (instructor rule). The project lead (Aarav) does Phases 0–2; a teammate does the LLM arm |
 | Instructor: LLM-as-tuner OK? pretrained reference OK? pixels = features? Q&A inside 15 min? | Asked by the team and treated as resolved. Don't re-raise |
 | Whose Anthropic account / key? | The teammate doing the LLM step. It needs a Console API key with prepaid credits; a Claude subscription doesn't cover API calls |
-| Whose GPUs run the GPU-hours? | Project lead's Colab Pro (A100), per D18 |
+| Whose GPUs run the GPU-hours? | Project lead's Colab Pro, per D18. The core runs used an **L4** because no A100 was free; A2 must use an L4 too |
 | Data source | Kaggle mirror `ashery/chexpert` (D17). The AIMI page has only the 471 GB full-resolution zip |
 
 ## Blockers
 - **No push access:** `git push` to `Krishil-Parmar/DL-SEM5` returns 403 for `saxenaaarav3103`. All work is committed locally on `phase1-2-conventional`.
 
 ## Log (newest first)
+- **2026-11-29 (12:00)** — Colab official runs done on an L4: E1, then C1 + C2 × 6 runs × 12 trials, 144 trials with no failures. Validation-only results above. Found that CUDA nondeterminism is about 0.001–0.002 AUROC. The Mac's Google Drive app had quit at 08:50; the agent restarted it, then pulled the results and re-executed the notebook with no errors.
 - **2026-11-29 (04:50)** — M3 pilot finished: E1 (CNN 0.748 vs MLP 0.696), then C1 run 0 (best 0.7511) and C2 run 0 (best 0.7534), validation AUROC only. About 12 min per 6-epoch trial on the M3. Phase 2 gate met. Notebook re-executed with no errors; pilot outputs committed (sealed predictions are git-ignored and were not opened). The agent stopped here, before Colab and the Claude API step.
 - **2026-11-28 (night)** — Phases 1–2 by the agent.
   - Subset built: 32,205 images, 0 cross-split duplicates.

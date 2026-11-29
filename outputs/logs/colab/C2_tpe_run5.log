@@ -1,0 +1,100 @@
+
+=== 2026-11-29 00:10:18 /usr/bin/python3 scripts/run_tuner.py --arm C2_tpe --run 5 --device cuda
+[C2_tpe run5] device=NVIDIA L4 epochs=6 limit_train=None resume_from=0 out=/content/drive/MyDrive/DL-SEM5/repo/outputs/tuning/C2_tpe/run5
+trial 01/12 seed=5001 lr=0.001 weight_decay=0.0001 dropout=0.2 label_smoothing=0 aug_strength=0.5 uncertainty_policy=zeros
+  ep1 loss 0.4632/0.4722 valAUROC 0.6638 (open 0.6601 guarded 0.6655) gapAUROC +0.016 39.2s
+  ep2 loss 0.4092/0.4056 valAUROC 0.7123 (open 0.7068 guarded 0.7160) gapAUROC +0.019 28.7s
+  ep3 loss 0.3940/0.4189 valAUROC 0.7325 (open 0.7266 guarded 0.7362) gapAUROC +0.021 29.4s
+  ep4 loss 0.3849/0.3960 valAUROC 0.7347 (open 0.7285 guarded 0.7388) gapAUROC +0.027 29.5s
+  ep5 loss 0.3766/0.3936 valAUROC 0.7435 (open 0.7387 guarded 0.7464) gapAUROC +0.028 29.7s
+  ep6 loss 0.3706/0.3906 valAUROC 0.7489 (open 0.7457 guarded 0.7501) gapAUROC +0.027 29.6s
+trial 01 done: val_mean_auroc=0.7489 (217s)
+trial 02/12 seed=5002 lr=0.000355 weight_decay=0.00304 dropout=0.103 label_smoothing=0.184 aug_strength=0.488 uncertainty_policy=ones
+  ep1 loss 0.6092/0.4866 valAUROC 0.6725 (open 0.6682 guarded 0.6758) gapAUROC +0.019 29.2s
+  ep2 loss 0.5823/0.5952 valAUROC 0.6926 (open 0.6893 guarded 0.6934) gapAUROC +0.020 29.7s
+  ep3 loss 0.5730/0.4674 valAUROC 0.7213 (open 0.7118 guarded 0.7275) gapAUROC +0.022 29.8s
+  ep4 loss 0.5663/0.4441 valAUROC 0.7281 (open 0.7186 guarded 0.7346) gapAUROC +0.027 29.7s
+  ep5 loss 0.5609/0.4393 valAUROC 0.7345 (open 0.7250 guarded 0.7409) gapAUROC +0.027 29.6s
+  ep6 loss 0.5574/0.4473 valAUROC 0.7367 (open 0.7269 guarded 0.7434) gapAUROC +0.029 29.8s
+trial 02 done: val_mean_auroc=0.7367 (198s)
+trial 03/12 seed=5003 lr=0.000544 weight_decay=5.63e-06 dropout=0.0404 label_smoothing=0.148 aug_strength=0.441 uncertainty_policy=ones
+  ep1 loss 0.5863/0.4582 valAUROC 0.6869 (open 0.6786 guarded 0.6933) gapAUROC +0.018 29.2s
+  ep2 loss 0.5652/0.4429 valAUROC 0.7134 (open 0.7012 guarded 0.7231) gapAUROC +0.017 29.7s
+  ep3 loss 0.5566/0.4404 valAUROC 0.7207 (open 0.7087 guarded 0.7303) gapAUROC +0.017 29.8s
+  ep4 loss 0.5503/0.4678 valAUROC 0.7340 (open 0.7239 guarded 0.7411) gapAUROC +0.026 29.8s
+  ep5 loss 0.5442/0.4346 valAUROC 0.7388 (open 0.7292 guarded 0.7456) gapAUROC +0.026 29.8s
+  ep6 loss 0.5395/0.4441 valAUROC 0.7401 (open 0.7300 guarded 0.7471) gapAUROC +0.027 29.8s
+trial 03 done: val_mean_auroc=0.7401 (198s)
+trial 04/12 seed=5004 lr=0.00106 weight_decay=1.53e-05 dropout=0.314 label_smoothing=0.116 aug_strength=0.6 uncertainty_policy=ones
+  ep1 loss 0.5877/0.5033 valAUROC 0.6705 (open 0.6668 guarded 0.6719) gapAUROC +0.022 29.6s
+  ep2 loss 0.5597/0.5150 valAUROC 0.7014 (open 0.6922 guarded 0.7083) gapAUROC +0.009 29.8s
+  ep3 loss 0.5492/0.4760 valAUROC 0.7284 (open 0.7226 guarded 0.7318) gapAUROC +0.016 29.8s
+  ep4 loss 0.5420/0.4434 valAUROC 0.7269 (open 0.7181 guarded 0.7333) gapAUROC +0.024 29.8s
+  ep5 loss 0.5348/0.4576 valAUROC 0.7363 (open 0.7295 guarded 0.7406) gapAUROC +0.027 29.8s
+  ep6 loss 0.5296/0.4349 valAUROC 0.7392 (open 0.7322 guarded 0.7436) gapAUROC +0.030 29.8s
+trial 04 done: val_mean_auroc=0.7392 (198s)
+trial 05/12 seed=5005 lr=0.00526 weight_decay=0.00706 dropout=0.126 label_smoothing=0.00441 aug_strength=0.545 uncertainty_policy=zeros
+  ep1 loss 0.4426/0.4457 valAUROC 0.6698 (open 0.6660 guarded 0.6704) gapAUROC +0.016 29.6s
+  ep2 loss 0.4139/0.4550 valAUROC 0.6950 (open 0.6864 guarded 0.7011) gapAUROC +0.024 29.8s
+  ep3 loss 0.4002/0.4209 valAUROC 0.7234 (open 0.7148 guarded 0.7298) gapAUROC +0.019 29.8s
+  ep4 loss 0.3904/0.4184 valAUROC 0.7238 (open 0.7194 guarded 0.7260) gapAUROC +0.026 29.8s
+  ep5 loss 0.3812/0.3866 valAUROC 0.7458 (open 0.7423 guarded 0.7475) gapAUROC +0.026 29.8s
+  ep6 loss 0.3741/0.3836 valAUROC 0.7484 (open 0.7445 guarded 0.7502) gapAUROC +0.028 29.8s
+trial 05 done: val_mean_auroc=0.7484 (198s)
+trial 06/12 seed=5006 lr=0.000104 weight_decay=0.000588 dropout=0.296 label_smoothing=0.0237 aug_strength=0.00054 uncertainty_policy=zeros
+  ep1 loss 0.5018/0.4256 valAUROC 0.6660 (open 0.6567 guarded 0.6734) gapAUROC +0.010 29.6s
+  ep2 loss 0.4303/0.4108 valAUROC 0.7060 (open 0.6999 guarded 0.7101) gapAUROC +0.023 29.8s
+  ep3 loss 0.4148/0.4076 valAUROC 0.7276 (open 0.7213 guarded 0.7319) gapAUROC +0.026 29.8s
+  ep4 loss 0.4038/0.4191 valAUROC 0.7329 (open 0.7275 guarded 0.7358) gapAUROC +0.040 29.8s
+  ep5 loss 0.3939/0.3968 valAUROC 0.7374 (open 0.7296 guarded 0.7433) gapAUROC +0.047 29.8s
+  ep6 loss 0.3870/0.3877 valAUROC 0.7381 (open 0.7309 guarded 0.7436) gapAUROC +0.050 29.8s
+trial 06 done: val_mean_auroc=0.7381 (198s)
+trial 07/12 seed=5007 lr=0.00641 weight_decay=4.48e-05 dropout=0.165 label_smoothing=0.0425 aug_strength=0.803 uncertainty_policy=zeros
+  ep1 loss 0.4657/0.4745 valAUROC 0.6472 (open 0.6507 guarded 0.6420) gapAUROC +0.016 29.6s
+  ep2 loss 0.4418/0.4300 valAUROC 0.7010 (open 0.6952 guarded 0.7040) gapAUROC +0.015 29.8s
+  ep3 loss 0.4305/0.4102 valAUROC 0.7163 (open 0.7073 guarded 0.7231) gapAUROC +0.023 29.8s
+  ep4 loss 0.4232/0.4060 valAUROC 0.7245 (open 0.7204 guarded 0.7262) gapAUROC +0.025 29.8s
+  ep5 loss 0.4138/0.3929 valAUROC 0.7398 (open 0.7384 guarded 0.7390) gapAUROC +0.027 29.8s
+  ep6 loss 0.4083/0.3865 valAUROC 0.7437 (open 0.7413 guarded 0.7439) gapAUROC +0.029 29.8s
+trial 07 done: val_mean_auroc=0.7437 (198s)
+trial 08/12 seed=5008 lr=0.000437 weight_decay=0.00281 dropout=0.315 label_smoothing=0.122 aug_strength=0.686 uncertainty_policy=zeros
+  ep1 loss 0.5264/0.4416 valAUROC 0.6625 (open 0.6654 guarded 0.6586) gapAUROC +0.017 29.6s
+  ep2 loss 0.4892/0.4273 valAUROC 0.7053 (open 0.7035 guarded 0.7049) gapAUROC +0.024 29.8s
+  ep3 loss 0.4789/0.4301 valAUROC 0.7216 (open 0.7172 guarded 0.7234) gapAUROC +0.020 29.8s
+  ep4 loss 0.4726/0.4043 valAUROC 0.7370 (open 0.7307 guarded 0.7409) gapAUROC +0.023 29.8s
+  ep5 loss 0.4675/0.4032 valAUROC 0.7422 (open 0.7393 guarded 0.7426) gapAUROC +0.023 29.8s
+  ep6 loss 0.4646/0.4041 valAUROC 0.7430 (open 0.7409 guarded 0.7428) gapAUROC +0.026 29.8s
+trial 08 done: val_mean_auroc=0.7430 (198s)
+trial 09/12 seed=5009 lr=0.00103 weight_decay=0.000102 dropout=0.246 label_smoothing=0.122 aug_strength=0.0774 uncertainty_policy=zeros
+  ep1 loss 0.5096/0.4694 valAUROC 0.6896 (open 0.6841 guarded 0.6925) gapAUROC +0.021 29.6s
+  ep2 loss 0.4829/0.4539 valAUROC 0.7075 (open 0.6984 guarded 0.7150) gapAUROC +0.016 29.8s
+  ep3 loss 0.4747/0.4003 valAUROC 0.7233 (open 0.7193 guarded 0.7258) gapAUROC +0.025 29.8s
+  ep4 loss 0.4686/0.3973 valAUROC 0.7329 (open 0.7281 guarded 0.7357) gapAUROC +0.033 29.5s
+  ep5 loss 0.4619/0.3998 valAUROC 0.7440 (open 0.7370 guarded 0.7488) gapAUROC +0.036 29.8s
+  ep6 loss 0.4566/0.3949 valAUROC 0.7455 (open 0.7401 guarded 0.7489) gapAUROC +0.040 29.8s
+trial 09 done: val_mean_auroc=0.7455 (198s)
+trial 10/12 seed=5010 lr=0.00378 weight_decay=9.17e-05 dropout=0.022 label_smoothing=0.0434 aug_strength=0.454 uncertainty_policy=ignore
+  ep1 loss 0.4749/0.4365 valAUROC 0.6705 (open 0.6691 guarded 0.6703) gapAUROC +0.019 29.2s
+  ep2 loss 0.4512/0.5849 valAUROC 0.7003 (open 0.7007 guarded 0.6990) gapAUROC +0.014 29.8s
+  ep3 loss 0.4374/0.4012 valAUROC 0.7201 (open 0.7115 guarded 0.7269) gapAUROC +0.024 29.8s
+  ep4 loss 0.4268/0.3893 valAUROC 0.7436 (open 0.7402 guarded 0.7451) gapAUROC +0.023 29.8s
+  ep5 loss 0.4176/0.3876 valAUROC 0.7490 (open 0.7464 guarded 0.7497) gapAUROC +0.028 29.8s
+  ep6 loss 0.4093/0.3880 valAUROC 0.7531 (open 0.7510 guarded 0.7533) gapAUROC +0.029 29.8s
+trial 10 done: val_mean_auroc=0.7531 (198s)
+trial 11/12 seed=5011 lr=0.0138 weight_decay=0.000909 dropout=0.00867 label_smoothing=0.0756 aug_strength=0.822 uncertainty_policy=ignore
+  ep1 loss 0.4966/0.6151 valAUROC 0.6054 (open 0.6044 guarded 0.6061) gapAUROC +0.003 29.6s
+  ep2 loss 0.4761/0.4193 valAUROC 0.7002 (open 0.6913 guarded 0.7067) gapAUROC +0.021 29.8s
+  ep3 loss 0.4625/0.4124 valAUROC 0.7201 (open 0.7150 guarded 0.7234) gapAUROC +0.017 29.8s
+  ep4 loss 0.4524/0.4059 valAUROC 0.7371 (open 0.7356 guarded 0.7365) gapAUROC +0.021 29.8s
+  ep5 loss 0.4434/0.3896 valAUROC 0.7457 (open 0.7426 guarded 0.7462) gapAUROC +0.022 29.8s
+  ep6 loss 0.4366/0.3899 valAUROC 0.7492 (open 0.7471 guarded 0.7490) gapAUROC +0.023 29.8s
+trial 11 done: val_mean_auroc=0.7492 (198s)
+trial 12/12 seed=5012 lr=0.0251 weight_decay=0.00077 dropout=0.0442 label_smoothing=0.0735 aug_strength=0.639 uncertainty_policy=ignore
+  ep1 loss 0.4966/0.4533 valAUROC 0.6575 (open 0.6565 guarded 0.6566) gapAUROC +0.012 29.4s
+  ep2 loss 0.4775/0.4360 valAUROC 0.6842 (open 0.6810 guarded 0.6851) gapAUROC +0.022 29.8s
+  ep3 loss 0.4634/0.4221 valAUROC 0.7065 (open 0.7009 guarded 0.7096) gapAUROC +0.023 29.8s
+  ep4 loss 0.4543/0.4009 valAUROC 0.7316 (open 0.7240 guarded 0.7372) gapAUROC +0.020 29.7s
+  ep5 loss 0.4447/0.3956 valAUROC 0.7403 (open 0.7333 guarded 0.7452) gapAUROC +0.026 29.8s
+  ep6 loss 0.4375/0.3891 valAUROC 0.7440 (open 0.7386 guarded 0.7473) gapAUROC +0.026 29.7s
+trial 12 done: val_mean_auroc=0.7440 (198s)
+[C2_tpe run5] selected trial 10 val_mean_auroc=0.7531  total 2395s

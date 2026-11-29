@@ -1,2 +1,3 @@
 device,train_seconds,eval_seconds,date
 mps,82.75,8.29,2026-11-28
+NVIDIA L4,11.13,1.7,2026-11-28
