@@ -89,6 +89,11 @@ Phase 3 work is on branch **`phase3-llm-tuner`** (branched from `phase1-2-conven
 - None. (Push access was granted on 2026-11-29 and the branch is pushed.)
 
 ## Log (newest first)
+- **2026-11-29 (21:30)**: Official runs will go through the **VS Code Colab extension** (`google.colab` 0.9.7).
+  - The team confirmed the **L4** GPU, as frozen.
+  - Launcher change: the extension has no Colab Secrets, so AWS keys come from hidden `getpass` prompts (`USE_COLAB_SECRETS = False`).
+  - Added a one-call Bedrock check before the queue starts.
+  - The extension mounts Drive with the same `drive.mount('/content/drive')` call the launcher already uses.
 - **2026-11-29 (21:15)**: **Amendment 1**: exploratory arms A5 (LLM warm start + TPE) and A3 (in-run coach), requested by the team.
   - Implemented with mocked tests.
   - Real smoke tests: the coach's schema is accepted, and the hybrid hands over to TPE at trial 5. The coach was conservative in the smoke runs (always "continue").
