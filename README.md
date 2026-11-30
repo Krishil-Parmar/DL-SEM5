@@ -1,6 +1,6 @@
 # Detecting 5 findings on chest X-rays with a CNN (CheXpert)
 
-This is a university Deep Learning group project. A **convolutional neural network trained from scratch** classifies frontal chest X-rays from the CheXpert dataset for 5 findings: **Atelectasis, Cardiomegaly, Consolidation, Edema and Pleural Effusion**. It is a multi-label task: one image can show several findings.
+A **convolutional neural network trained from scratch** classifies frontal chest X-rays from the CheXpert dataset for 5 findings: **Atelectasis, Cardiomegaly, Consolidation, Edema and Pleural Effusion**. It is a multi-label task: one image can show several findings.
 
 **The deliverable is [`notebooks/main.ipynb`](notebooks/main.ipynb).** It covers the data and EDA, the model design, training, tuning, evaluation and reflection, and it runs top to bottom from the cached outputs of the scripts below.
 
