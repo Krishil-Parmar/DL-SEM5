@@ -56,7 +56,7 @@ Six hyperparameters were tuned:
 
 Every tuner got the same budget: 12 trials × 6 epochs per run, 6 paired runs, the same starting configuration and the same GPU (NVIDIA L4). The conventional tuners were **random search** and **Bayesian optimisation** (Optuna TPE).
 
-**Add-on experiment:** we also let an LLM, **Claude Sonnet 4.6**, act as the tuner. It reads the training curves and proposes the next configuration. It sees only hyperparameters and aggregate metrics, never images or patient data. The comparison was pre-registered in [`docs/07_PREREGISTRATION.md`](docs/07_PREREGISTRATION.md) before any audit result existed.
+**Add-on experiment:** we also let an LLM, **Claude Sonnet 4.6**, act as the tuner. It reads the training curves and proposes the next configuration. It sees only hyperparameters and aggregate metrics, never images or patient data. The comparison was pre-registered and frozen before any audit result existed.
 
 | Tuner | Audit mean AUROC |
 |---|---|
@@ -75,7 +75,6 @@ scripts/                 data preparation, training/tuning jobs, evaluation, Col
 prompts/                 the frozen LLM tuner prompts
 outputs/tables, figures  every number and chart the notebook shows
 outputs/tuning/          per-trial training results and the LLM's tuning diaries
-docs/07_PREREGISTRATION.md   the frozen evaluation protocol
 ```
 
 ## Reproduce

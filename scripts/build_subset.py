@@ -1,17 +1,17 @@
-"""Phase 1: Day-1 data verification + the patient-level subset and splits (docs/04, docs/01 §3, decision D14).
+"""Data verification + the patient-level subset and splits.
 
     python scripts/build_subset.py --source ~/Downloads/archive.zip
 
-- Verifies the CSV columns and counts (the docs/04 Day-1 checklist).
+- Verifies the CSV columns and counts.
 - Keeps frontal images only and groups them by patient.
 - Shuffles patients with SUBSET_SEED and fills audit -> val_guarded -> val_open -> train to SPLIT_TARGETS
   (whole patients only, so no patient is ever in two splits).
 - Adds the official CheXpert validation set (radiologist-labelled, disjoint patients) as `official_valid`,
-  the clinical confirmation set; the official test images are not in the Kaggle mirror (D17).
+  the clinical confirmation set; the official test images are not in the Kaggle mirror.
 
 Writes
   data/interim/subset_manifest.parquet   one row per image (paths and patient IDs stay in git-ignored data/)
-  outputs/tables/data_verification.csv   Day-1 counts (aggregates only)
+  outputs/tables/data_verification.csv   verification counts (aggregates only)
   outputs/tables/split_summary.csv       images / patients / studies / label prevalence per split
 """
 from __future__ import annotations
@@ -81,12 +81,12 @@ def main() -> None:
 
     out = PATHS.interim / "subset_manifest.parquet"
     if out.exists() and not args.force:
-        sys.exit(f"{out} exists; the subset is frozen. Pass --force only if docs/07 is not frozen yet.")
+        sys.exit(f"{out} exists; the subset is frozen. Pass --force only before the protocol is frozen.")
 
     src = ChexpertSource(args.source)
     train, valid = add_ids(src.read_csv("train.csv")), add_ids(src.read_csv("valid.csv"))
 
-    # --- Day-1 verification (docs/04) ---
+    # --- data verification ---
     for name, df in (("train.csv", train), ("valid.csv", valid)):
         missing = [c for c in META_COLS + OBSERVATIONS if c not in df.columns]
         if missing:
@@ -95,7 +95,7 @@ def main() -> None:
         if bad.to_numpy().any():
             sys.exit(f"{name} has unexpected label values")
     if set(train["patient"]) & set(valid["patient"]):
-        sys.exit("official valid patients overlap train patients - stop and ask (AGENTS.md §6)")
+        sys.exit("official valid patients overlap train patients - stop and check the data")
     if train["Path"].duplicated().any():
         sys.exit("duplicate Path rows in train.csv")
 
@@ -140,7 +140,7 @@ def main() -> None:
     print(pd.Series(verification).to_string())
     print()
     print(summary[["split", "images", "patients", "studies", "age_mean", "female_frac", "ap_frac"]].to_string(index=False))
-    print(f"\nmanifest -> {out}\nsha256   {digest}  (record in docs/07 at freeze)")
+    print(f"\nmanifest -> {out}\nsha256   {digest}  (record it in the pre-registration)")
 
 
 if __name__ == "__main__":

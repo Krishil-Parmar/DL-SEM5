@@ -8,6 +8,6 @@ Versioned LLM prompts for the tuner arms:
 | `coach_v1.md` | A3: bounded in-trial actions after epochs 2 and 4 |
 
 Rules:
-- Pilot the prompts on validation data only, then **freeze them in docs/07**. After that, never edit a file. A change means a new `_v2` file, a rerun of the affected runs and an amendment in docs/07.
+- The prompts were piloted on validation data only and then frozen before the official runs. They are never edited: a change would mean a new `_v2` file and a rerun of the affected runs.
 - Prompts contain only task descriptions, settings and metrics. **Never put any CheXpert data in a prompt.**
 - The prompts are committed to git; the tuning diaries in `outputs/tuning/` show what the LLM decided and why.

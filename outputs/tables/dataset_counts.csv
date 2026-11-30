@@ -1,6 +1,6 @@
 split,images,patients,studies,target_images,role
 train,22000,7398,21574,22000.0,trains the CNN
 val_open,2502,887,2452,2500.0,"validation, visible to every tuner"
-val_guarded,2500,771,2465,2500.0,"validation, visible to every tuner (A4: only via Thresholdout)"
+val_guarded,2500,771,2465,2500.0,"validation, visible to every tuner"
 audit,5001,1708,4911,5000.0,never seen by any tuner: primary outcome + overfitting check
 official_valid,202,200,200,,radiologist-labelled clinical confirmation

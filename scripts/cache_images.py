@@ -1,4 +1,4 @@
-"""Phase 1: decode every manifest image once into grayscale uint8 arrays at 128 px and 64 px.
+"""Decode every manifest image once into grayscale uint8 arrays at 128 px and 64 px.
 
     python scripts/cache_images.py --source ~/Downloads/archive.zip
 

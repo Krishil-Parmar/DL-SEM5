@@ -2,7 +2,7 @@
 
 Scoring rule (fixed horizon): a trial's score is the FINAL-epoch `val_mean_auroc` on the pooled
 val_open + val_guarded split. There is no early stopping, no checkpoint picking and no pruning, so every
-tuner arm spends exactly the same compute per trial (docs/01 §4, docs/02 D13).
+tuner arm spends exactly the same compute per trial.
 
 Audit firewall: the `audit` and `official_valid` splits are never scored here. After the last epoch their
 predicted probabilities (float16) and manifest row indices are written to `sealed_path` (an .npz) and nothing
@@ -114,7 +114,7 @@ def train_trial(config: dict, *, arch: str, image_size: int, seed: int, bundle: 
 
     `log` (optional) is called with each per-epoch telemetry dict (val/train metrics only).
 
-    `coach` (optional, EXPLORATORY arm A3 only, docs/07 amendment 1): called after every COACH_INTERVAL-th epoch
+    `coach` (optional, EXPLORATORY arm A3 only): called after every COACH_INTERVAL-th epoch
     except the last, with this trial's telemetry so far; returns one bounded action (src.search_space.COACH_ACTIONS):
     LR / weight-decay multipliers, dropout / augmentation deltas, and continue | stop | rollback_to_best. Actions are
     clipped to SEARCH_SPACE bounds and never add epochs (a stopped trial scores its last finished epoch; a rollback

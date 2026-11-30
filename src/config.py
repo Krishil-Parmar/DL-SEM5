@@ -65,44 +65,44 @@ PATHS = Paths(
     outputs=Path(os.environ.get("DL_GP_OUTPUTS_DIR") or REPO_ROOT / "outputs"),
 )
 
-# --- Data (decision D14): patient-level subset of CheXpert frontal images; >= 10k samples (course rule) ---
+# --- Data: patient-level subset of CheXpert frontal images; >= 10k samples (assignment rule) ---
 SPLIT_TARGETS = {          # approximate image counts; splits are made BY PATIENT so counts are not exact
     "train": 22_000,
     "val_open": 2_500,     # tuners see this freely
-    "val_guarded": 2_500,  # A4 sees it only via Thresholdout; every other arm sees val_open + val_guarded pooled
+    "val_guarded": 2_500,  # every arm sees val_open + val_guarded pooled
     "audit": 5_000,        # NO tuner ever sees it -> primary outcome + overfitting (optimism) measurement
 }
-# plus the official CheXpert test set (500 studies, 5-radiologist labels) as clinical confirmation
+# plus the official CheXpert validation set (202 images, radiologist labels) as clinical confirmation
 IMAGE_SIZE = 128           # the tuned CNN trains from scratch at 128 px
 SUBSET_SEED = 2026
 
-# --- Tuning protocol (docs/01 §4; frozen in docs/07 before any audit result is seen) ---
+# --- Tuning protocol (pre-registered and frozen before any audit result was seen) ---
 TRIALS_PER_RUN = 12        # every arm gets exactly 12 trials x 6 epochs (src.search_space.FIXED_TRAINING) per run
 REPEATS = 6                # paired tuning runs per CORE arm (seeds 0-5; run i of every arm shares seed i)
-FRESH_SEED_RETRAINS = 2    # selected config of each run is retrained with 2 new seeds -> separates luck from tuning
+FRESH_SEED_RETRAINS = 2    # (not run) retraining each selected config with 2 new seeds
 BOOTSTRAP_RESAMPLES = 1000 # patient-cluster bootstrap on the audit split
 
-PRIMARY_COMPARISON = ("A2_llm_tuner", "C2_tpe")   # the ONE predeclared confirmatory test (docs/07)
+PRIMARY_COMPARISON = ("A2_llm_tuner", "C2_tpe")   # the ONE predeclared confirmatory test
 
 CORE_ARMS = {
     "C1_random": "Conventional: random search",
     "C2_tpe": "Conventional: Bayesian optimisation (Optuna TPE, n_startup_trials=4)",
     "A2_llm_tuner": "LLM: Claude Sonnet 4.6 (Anthropic API) reads the trial history + training curves and "
-                    "proposes the next config (D20; was 'A2_opus_tuner' before the freeze)",
+                    "proposes the next config",
 }
-EXPLORATORY_ARMS = {  # docs/07 amendment 1: run AFTER the core A2 runs, same protocol, labelled exploratory
+EXPLORATORY_ARMS = {  # run AFTER the core A2 runs, same protocol, labelled exploratory
     "A5_llm_tpe_hybrid": "Hybrid: C2 (TPE) but its startup trials 2-4 are chosen by the LLM; TPE does 5-12",
     "A3_llm_coach": "Coach: A2 + the LLM adjusts training inside each trial after epochs 2 and 4 (bounded actions)",
 }
-CUT_ARMS = {  # cut for the deadline (D19) - names kept for reference only, not implemented
+CUT_ARMS = {  # not run in this study - names kept for reference only, not implemented
     "A0_opus_prior_only": "Control: LLM proposes all 12 configs up front, seeing NO results",
     "A1_haiku_tuner": "Cheaper model tier with the A2 protocol",
     "A4_opus_thresholdout": "A2, but val_guarded only visible through Thresholdout",
 }
 ARMS = {**CORE_ARMS, **EXPLORATORY_ARMS}
 
-# --- LLM API (decisions D11, D14, D20) ---
-# The A2 model/provider live in src/llm_client.py (Bedrock `au.anthropic.claude-sonnet-4-6`, AWS profile VELM locally).
-HAIKU_MODEL = "claude-haiku-5-5"   # (exploratory arms, cut) $0.10 / $0.50 per MTok
-OPUS_MODEL = "claude-opus-5-5"     # (not available on the team's Bedrock accounts - D20)
-API_BUDGET_USD = 15.0              # HARD cap for the whole project (lowered from US$30 by the team, 2026-11-29) - see src/budget.py
+# --- LLM API ---
+# The A2 model/provider live in src/llm_client.py (official runs: Anthropic API, `claude-sonnet-4-6`).
+HAIKU_MODEL = "claude-haiku-5-5"   # (not used) $0.10 / $0.50 per MTok
+OPUS_MODEL = "claude-opus-5-5"     # (not used)
+API_BUDGET_USD = 15.0              # HARD cap for the whole project - see src/budget.py

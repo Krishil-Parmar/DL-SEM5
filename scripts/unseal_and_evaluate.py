@@ -1,6 +1,6 @@
-"""Unseal the audit + official_valid predictions and evaluate the tuner comparison, exactly as frozen in docs/07.
+"""Unseal the audit + official_valid predictions and evaluate the tuner comparison, exactly as pre-registered.
 
-Refuses to run unless docs/07 is marked Frozen AND every core run is complete
+Refuses to run unless the pre-registration (docs/07_PREREGISTRATION.md) is marked Frozen AND every core run is complete
 (C1_random, C2_tpe, A2_llm_tuner x 6 runs x 12 trials). It is the ONLY code that opens `sealed/*.npz`.
 
 Selection (frozen, same for every arm): each run's selected trial = best final-epoch pooled-val mean AUROC
@@ -383,7 +383,7 @@ def main() -> None:
     manifest = pd.read_parquet(PATHS.interim / "subset_manifest.parquet")
     h = evaluate(PATHS.tuning, manifest, str(PATHS.logs / "api_costs" / "*.csv"), PATHS.tables, PATHS.figures)
     print(json.dumps(h, indent=2))
-    print("\nNow tick 'Audit predictions unsealed' in docs/07 with today's date.")
+    print("\nNow tick 'Audit predictions unsealed' in the pre-registration with today's date.")
 
 
 if __name__ == "__main__":

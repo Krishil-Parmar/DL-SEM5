@@ -14,6 +14,6 @@ jupyter
 
 # Tuners
 optuna             # conventional baselines: random search (C1) + TPE / Bayesian optimisation (C2)
-anthropic[bedrock] # LLM tuner arm A2 (Claude Sonnet 4.6 on Amazon Bedrock, D20); all calls via src/budget.CostTracker (US$15 cap)
+anthropic[bedrock] # LLM tuner arms (Claude Sonnet 4.6, Anthropic API or Amazon Bedrock); all calls via src/budget.CostTracker (US$15 cap)
 python-dotenv
-nbstripout        # strips notebook outputs on commit (CheXpert images must not reach git)
+nbstripout        # strips notebook outputs on commit (notebooks/main.ipynb opts out to keep its results)

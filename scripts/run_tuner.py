@@ -3,12 +3,12 @@
     python scripts/run_tuner.py --arm C2_tpe --run 0
     python scripts/run_tuner.py --arm C1_random --run 3 --device cuda
     python scripts/run_tuner.py --arm C2_tpe --run 0 --trials 3 --epochs 1 --limit-train 512 --tag _smoke   # smoke test
-    AWS_PROFILE=VELM python scripts/run_tuner.py --arm A2_llm_tuner --run 0 --trials 4 --tag pilot_a2   # LLM pilot
+    python scripts/run_tuner.py --arm A2_llm_tuner --run 0      # LLM tuner (needs ANTHROPIC_API_KEY in .env)
 
-The LLM arm (src.tuners.LLMTuner, docs/05) calls Claude Sonnet 4.6 on Amazon Bedrock before trials 2..N; every call
+The LLM arm (src.tuners.LLMTuner) calls Claude Sonnet 4.6 before trials 2..N; every call
 goes through src.budget.CostTracker (hard cap) and every proposal is persisted before its trial trains.
 
-Fairness (docs/01 §4): run K of every arm uses tuner seed K; trial t of run K trains with seed 1000*K + t in every
+Fairness: run K of every arm uses tuner seed K; trial t of run K trains with seed 1000*K + t in every
 arm, so trial 1 (DEFAULT_CONFIG) is the identical experiment in all arms. Resumable: finished trial JSONs are
 loaded as history and skipped. Only validation metrics are printed; audit/official predictions are written sealed.
 """
@@ -97,7 +97,7 @@ def main() -> None:
         llm_kwargs = {"out_dir": out_dir, "n_trials": args.trials,
                       "cost_log_name": f"{tag + '_' if tag else ''}{args.arm}_run{args.run}"}
     tuner = make_tuner(args.arm, args.run, **llm_kwargs)
-    if args.arm == "A3_llm_coach":                      # exploratory: in-run coach (docs/07 amendment 1)
+    if args.arm == "A3_llm_coach":                      # exploratory: in-run coach
         from src.tuners import LLMCoach
         coach = LLMCoach(args.run, out_dir, cost_log_name=llm_kwargs["cost_log_name"] + "_coach")
     print(f"[{args.arm} run{args.run}] device={device_label(device)} epochs={args.epochs} "

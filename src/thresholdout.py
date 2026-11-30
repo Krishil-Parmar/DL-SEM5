@@ -3,14 +3,14 @@
 Based on Dwork, Feldman, Hardt, Pitassi, Reingold & Roth, "Generalization in Adaptive Data Analysis and
 Holdout Reuse" (NeurIPS 2015, https://arxiv.org/abs/1506.02629) / "The reusable holdout" (Science 2015).
 
-Our adaptation (arm A4, docs/01 §4): validation is split by patient into
+Our adaptation (planned arm A4): validation is split by patient into
   - val_open    : the tuner may see scores on it freely ("free" side; the paper uses the training set here)
   - val_guarded : scores are revealed ONLY through this mechanism.
 If the two scores agree within a noisy threshold, the tuner just gets the val_open score (it learns nothing new
 about val_guarded). If they disagree, it gets a *noisy* val_guarded score and one unit of budget is spent.
 When the budget is gone, only val_open scores are returned.
 
-EXPLORATORY ONLY (arm A4). Implementation rules (from the Codex review, docs/02 D15):
+NOT USED in the reported experiments: arm A4 was not run. Implementation rules:
   - Query statistic: use a bounded, per-example average - the mean per-PATIENT masked BCE, clipped to [0, 1] -
     not AUROC (a pairwise statistic, outside the paper's statistical-query setting). Report AUROC separately on
     the audit split.
@@ -20,7 +20,7 @@ EXPLORATORY ONLY (arm A4). Implementation rules (from the Codex review, docs/02 
     scores are returned (already handled below).
   - Even so, the original guarantee is not claimed - we *measure* the effect (optimism gap on audit).
 
-Calibrate `threshold` and `sigma` in Phase 2 from the conventional runs: look at the typical
+Calibrate `threshold` and `sigma` from the conventional runs: look at the typical
 |loss(val_open) - loss(val_guarded)| for the same model; the threshold should sit a bit above that.
 
 Run `python -m src.thresholdout` for a self-test.

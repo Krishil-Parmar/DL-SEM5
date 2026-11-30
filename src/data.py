@@ -3,7 +3,7 @@
 `load_bundle(image_size, device)` returns a `Bundle` with, per split ("train", "val_open", "val_guarded", "audit",
 "official_valid"), the whole uint8 image tensor on `device`, the manifest rows and the raw 5-task labels.
 
-Labels (docs/01): TRAINING targets use the config's uncertainty policy (+ label smoothing); EVALUATION targets
+Labels: TRAINING targets use the config's uncertainty policy (+ label smoothing); EVALUATION targets
 (val, audit, official_valid) always use policy "zeros" and no smoothing, so every arm is scored identically.
 Augmentation never flips horizontally (chest anatomy is lateralised).
 """

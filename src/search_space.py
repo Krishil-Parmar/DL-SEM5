@@ -1,6 +1,6 @@
 """The ONE hyperparameter search space shared by every tuner, plus the fixed settings and shared starting config.
 
-Fairness rule (docs/01 §4): every arm (random search, Optuna TPE, the LLM tuners) draws from exactly
+Fairness rule: every arm (random search, Optuna TPE, the LLM tuners) draws from exactly
 SEARCH_SPACE, uses exactly FIXED_TRAINING, gets the same number of trials, and starts from DEFAULT_CONFIG as
 trial 1. Only the *tuner* differs between arms - that is what makes "other parameters kept the same" true.
 
@@ -32,8 +32,8 @@ class Choice:
     options: tuple
 
 
-# FIXED for every trial of every arm, so one trial costs the same compute regardless of tuner (Codex review,
-# docs/02 D13). The architecture itself is chosen conventionally in E1, before tuning starts.
+# FIXED for every trial of every arm, so one trial costs the same compute regardless of tuner.
+# The architecture itself is chosen conventionally in E1, before tuning starts.
 FIXED_TRAINING: dict[str, Any] = {
     "image_size": 128,
     "architecture": "cnn4",      # 4 conv blocks (conv-BN-ReLU x2 + maxpool), widths 32-64-128-256, GAP, 5 sigmoid outputs

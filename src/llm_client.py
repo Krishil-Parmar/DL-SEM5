@@ -1,16 +1,15 @@
-"""Claude client for the LLM tuner arm (docs/05; decision D20: Claude Sonnet 4.6 on Amazon Bedrock).
+"""Claude client for the LLM tuner arms (Claude Sonnet 4.6, Anthropic API or Amazon Bedrock).
 
 LLM_PROVIDER = "bedrock" (default) | "anthropic"
 
 bedrock   : anthropic.AnthropicBedrock (Bedrock runtime; accepts geo inference-profile ids).
             Credentials, in the SDK's normal AWS order: AWS_ACCESS_KEY_ID / AWS_SECRET_ACCESS_KEY [/ AWS_SESSION_TOKEN]
-            env vars (Colab: from Colab Secrets), else AWS_PROFILE (local: `VELM`).
+            env vars (Colab: from Colab Secrets), else AWS_PROFILE.
             Region: AWS_REGION / AWS_DEFAULT_REGION, default ap-southeast-2 (Sydney).
             Model: the AU geo inference profile `au.anthropic.claude-sonnet-4-6` -> requests are processed in Australia.
-            (The Mantle client returned 404 for `au.*` ids; the `unibucks` account has 0 Bedrock quota - see D20.)
-anthropic : anthropic.Anthropic() with ANTHROPIC_API_KEY; same model, first-party id `claude-sonnet-4-6`.
+anthropic : anthropic.Anthropic() with ANTHROPIC_API_KEY; same model, first-party id `claude-sonnet-4-6` (used for the official runs).
 
-The model id is part of the frozen protocol (docs/07) and is recorded in every proposal file.
+The model id is part of the frozen protocol and is recorded in every proposal file.
 Credentials are never printed or logged.
 """
 from __future__ import annotations

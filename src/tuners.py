@@ -4,7 +4,7 @@ A tuner proposes the next config from the finished-trial history; the training l
 changes when a new tuner is added. `history` is the list of finished trial dicts as returned by
 `src.train.train_trial` (each has at least "config" and "score"; "per_epoch" holds the training curves).
 
-The LLM tuner (arm A2_llm_tuner, `LLMTuner` below, docs/05) starts from DEFAULT_CONFIG as trial 1 and stays inside
+The LLM tuner (arm A2_llm_tuner, `LLMTuner` below) starts from DEFAULT_CONFIG as trial 1 and stays inside
 SEARCH_SPACE like every other arm.
 
 Resume: `ask(history)` is a pure function of (seed, history): rebuilding a tuner from the finished trials and
@@ -146,11 +146,11 @@ class TPETuner(Tuner):
 
 
 # ---------------------------------------------------------------------------------------------------------------
-# A2: the LLM tuner (docs/05). The LLM sees ONLY hyperparameters + aggregate train/validation metrics.
+# A2: the LLM tuner. The LLM sees ONLY hyperparameters + aggregate train/validation metrics.
 # ---------------------------------------------------------------------------------------------------------------
 LLM_ARM = "A2_llm_tuner"
 PROMPT_PATH = Path(__file__).resolve().parents[1] / "prompts" / "tuner_system_v1.md"
-# Frozen in docs/07. Sonnet 4.6: adaptive thinking (must be set explicitly) + effort; max_tokens covers thinking.
+# Frozen before the official runs. Sonnet 4.6: adaptive thinking (must be set explicitly) + effort; max_tokens covers thinking.
 LLM_SETTINGS = {"thinking": "adaptive", "effort": "medium", "max_tokens": 6000}
 
 OUTPUT_SCHEMA = {
@@ -266,7 +266,7 @@ def _parse_response(resp) -> tuple[dict | None, str | None, str, str]:
 
 
 class LLMTuner(Tuner):
-    """A2: before each trial t >= 2, one LLM call proposes the config from the finished-trial history (docs/05).
+    """A2: before each trial t >= 2, one LLM call proposes the config from the finished-trial history.
 
     Trial 1 = DEFAULT_CONFIG (no call). Each proposal is written to `out_dir/proposalNN.json` BEFORE training and
     replayed on resume (no new API call); a replayed proposal must match the history it was made from (digest).
@@ -407,12 +407,12 @@ class LLMTuner(Tuner):
                 return rec
         rec = self._base_record(t, "fallback_incumbent", incumbent_config(history), digest)
         rec.update(config_issues=[], diagnosis="", attempts=attempts,
-                   rationale="LLM failed twice (see attempts); repeating the incumbent config per docs/05.")
+                   rationale="LLM failed twice (see attempts); repeating the incumbent config.")
         return rec
 
 
 # ---------------------------------------------------------------------------------------------------------------
-# EXPLORATORY arms (docs/07 amendment 1): A5 hybrid (LLM warm start -> TPE) and A3 in-run coach.
+# EXPLORATORY arms: A5 hybrid (LLM warm start -> TPE) and A3 in-run coach.
 # ---------------------------------------------------------------------------------------------------------------
 HYBRID_ARM = "A5_llm_tpe_hybrid"
 COACH_ARM = "A3_llm_coach"
@@ -624,7 +624,7 @@ def make_tuner(arm: str, seed: int, **kwargs) -> Tuner:
             return HybridTuner(seed, **kwargs)
         return LLMTuner(seed, arm=arm, **kwargs)
     if arm.startswith("A"):
-        raise NotImplementedError(f"arm {arm!r} is an exploratory LLM arm that was cut for the deadline (D19).")
+        raise NotImplementedError(f"arm {arm!r} is an exploratory LLM arm that was not run in this study.")
     raise ValueError(f"unknown arm {arm!r}")
 
 
@@ -658,7 +658,7 @@ def _self_test() -> None:
     try:
         make_tuner("A0_opus_prior_only", 0)
     except NotImplementedError as e:
-        assert "D19" in str(e)
+        assert "not run" in str(e)
     _self_test_llm()
     _self_test_hybrid_and_coach()
     print("src.tuners self-test passed")

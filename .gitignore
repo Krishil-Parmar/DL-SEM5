@@ -4,7 +4,7 @@ data/**/*
 !data/README.md
 !data/**/.gitkeep
 
-# Model checkpoints (large) and sealed audit/test predictions (must not be peeked at before docs/07 freeze)
+# Model checkpoints (large) and sealed audit/test predictions (opened only by the one-time final evaluation)
 outputs/checkpoints/**
 !outputs/checkpoints/.gitkeep
 outputs/tuning/**/sealed/

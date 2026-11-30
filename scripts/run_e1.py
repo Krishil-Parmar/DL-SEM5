@@ -1,4 +1,4 @@
-"""E1 model design (docs/01 §4): Dense baseline M1 (MLP, 64 px) vs the CNN M2 (cnn4, 128 px), DEFAULT_CONFIG, seed 0.
+"""E1 model design: Dense baseline M1 (MLP, 64 px) vs the CNN M2 (cnn4, 128 px), DEFAULT_CONFIG, seed 0.
 
     python scripts/run_e1.py [--device auto] [--epochs 6]
     python scripts/run_e1.py --limit-train 512 --epochs 1 --tag _smoke        # smoke test (no table/figure)

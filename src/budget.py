@@ -28,12 +28,12 @@ PRICES = {
     "claude-haiku-5-5": (0.10, 0.50, 0.005),          # cache-read price ASSUMED (~5% of input) - verify
     "claude-opus-5-5": (4.00, 20.00, 0.20),
     "claude-sonnet-5-5": (2.00, 10.00, 0.10),
-    # Amazon Bedrock (decision D20): geo profiles +10% (ASSUMED for au.), base/global ids priced conservatively alike
+    # Amazon Bedrock: geo profiles +10% (ASSUMED for au.), base/global ids priced conservatively alike
     "au.anthropic.claude-opus-5-5": (4.40, 22.00, 0.22),
     "global.anthropic.claude-opus-5-5": (4.40, 22.00, 0.22),
     "anthropic.claude-opus-5-5": (4.40, 22.00, 0.22),
     "au.anthropic.claude-sonnet-5-5": (2.20, 11.00, 0.11),
-    # Claude 4 series (decision D20: the unibucks account uses 4-series models). First-party Opus 4.x = $5/$25,
+    # Claude 4 series. First-party Opus 4.x = $5/$25,
     # Sonnet 4.x = $3/$15, cache read = 10% of input. Bedrock geo/global profiles priced at +10% (conservative).
     "claude-opus-4-8": (5.00, 25.00, 0.50),
     "au.anthropic.claude-opus-4-8": (5.50, 27.50, 0.55),
@@ -41,7 +41,7 @@ PRICES = {
     "au.anthropic.claude-opus-4-7": (5.50, 27.50, 0.55),
     "global.anthropic.claude-opus-4-7": (5.50, 27.50, 0.55),
     "claude-sonnet-4-6": (3.00, 15.00, 0.30),
-    "au.anthropic.claude-sonnet-4-6": (3.30, 16.50, 0.33),     # the A2 model (D20); AU rate ASSUMED +10%
+    "au.anthropic.claude-sonnet-4-6": (3.30, 16.50, 0.33),     # the A2 model on Bedrock; AU rate ASSUMED +10%
     "global.anthropic.claude-sonnet-4-6": (3.30, 16.50, 0.33),
     "au.anthropic.claude-sonnet-4-5-20250929-v1:0": (3.30, 16.50, 0.33),
 }

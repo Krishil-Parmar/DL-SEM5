@@ -1,4 +1,4 @@
-"""Models for the project (docs/01 §4, E1): the graded CNN (`cnn4`) and the Dense baseline (`mlp`).
+"""Models for the project (E1): the graded CNN (`cnn4`) and the Dense baseline (`mlp`).
 
 Both output 5 logits (one per CheXpert competition task); the sigmoid is folded into the loss.
 Run `python -m src.models` for a shape self-test.

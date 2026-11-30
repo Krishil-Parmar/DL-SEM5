@@ -3,7 +3,7 @@
     python scripts/time_epoch.py [--device auto]
 
 A short untimed warm-up trial runs first (kernel compilation / cudnn autotune). Appends a row to
-outputs/tables/epoch_timing.csv. Gate (AGENTS.md §6): an epoch far above ~60 s means stop and ask a human.
+outputs/tables/epoch_timing.csv. Gate: an epoch far above ~60 s means the tuning budget will not fit on this GPU.
 """
 from __future__ import annotations
 

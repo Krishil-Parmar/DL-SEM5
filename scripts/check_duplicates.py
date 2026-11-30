@@ -1,4 +1,4 @@
-"""Phase 1: look for duplicate or near-duplicate images, above all ones that cross a split (docs/04 checklist).
+"""Look for duplicate or near-duplicate images, above all ones that cross a split.
 
     python scripts/check_duplicates.py
 
@@ -9,7 +9,7 @@ Two stages, because chest X-rays look alike at low resolution and perceptual has
 Writes
   data/interim/duplicate_pairs.csv        confirmed pairs (row indices, splits, patients); git-ignored
   outputs/tables/duplicate_summary.csv    counts only: within/cross patient, within/cross split
-Cross-split confirmed pairs must be resolved (drop one side) before docs/07 is frozen.
+Cross-split confirmed pairs must be resolved (drop one side) before the protocol is frozen.
 """
 from __future__ import annotations
 
@@ -83,7 +83,7 @@ def main() -> None:
     summary.to_csv(PATHS.tables / "duplicate_summary.csv")
     print(summary.to_string())
     if cross_split.any():
-        print("\nCROSS-SPLIT DUPLICATES FOUND - resolve before freezing docs/07:")
+        print("\nCROSS-SPLIT DUPLICATES FOUND - resolve before freezing the protocol:")
         print(pairs[cross_split].to_string(index=False))
 
 
