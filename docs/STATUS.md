@@ -3,7 +3,7 @@
 _Last updated: 2026-11-30 09:30: **all official runs done, audit unsealed once, notebook re-run**. Next: slides (docs/06)_
 
 ## Current phase: **Phase 4: results in, presentation. All 30 official runs complete on a Colab L4; audit unsealed 2026-11-30.**
-Phase 3 work is on branch **`phase3-llm-tuner`** (branched from `phase1-2-conventional`). Don't touch `main`.
+Everything is on **`main`** (2026-11-30: `phase1-2-conventional` and `phase3-llm-tuner` were fast-forwarded into `main` and deleted). The pinned run commits `b569b77` and `af6a01c` are in `main`'s history.
 
 ### Phase 3 summary (LLM arm, teammate)
 - **Model:** Claude **Sonnet 4.6** on **Amazon Bedrock** (`au.anthropic.claude-sonnet-4-6`, AWS profile **VELM**; D20). The `unibucks` account has 0 Bedrock quota, and VELM has quota only for Sonnet 4.6, so Opus wasn't possible.
@@ -71,7 +71,7 @@ Phase 3 work is on branch **`phase3-llm-tuner`** (branched from `phase1-2-conven
 | # | Who | Task |
 |---|---|---|
 | 1 | Aarav + agent | Build the slides from `notebooks/main.ipynb` (docs/06, including slide 12b). Change any "Opus" wording to **Claude Sonnet 4.6 via the Anthropic API**. Headline wording: "slightly ahead but did not clearly beat" (docs/07 rule: CI low > 0 but p = 0.0625 ≥ 0.05) |
-| 2 | Human | Open a PR `phase3-llm-tuner` → `main` when the team is ready |
+| 2 | Krishil | Make the GitHub repo **private**: the notebook outputs on `main` include example X-rays (CheXpert licence) |
 
 ## Open questions
 | Question | Answer |
@@ -87,6 +87,7 @@ Phase 3 work is on branch **`phase3-llm-tuner`** (branched from `phase1-2-conven
 - None. (Push access was granted on 2026-11-29 and the branch is pushed.)
 
 ## Log (newest first)
+- **2026-11-30 (12:20)**: Merged everything into `main` as a fast-forward to `ff901a7`, then deleted `phase1-2-conventional` and `phase3-llm-tuner` locally and on GitHub. Lead's decision: the teammate agreed. Branch names in HANDOVER.md are historical.
 - **2026-11-30 (12:00)**: Cloud code review (ultrareview) of the Phase 3 code. **No finding changes a reported number.**
   - **unseal_and_evaluate:** `select_trial` can return None, which would crash on a run with no finite score. Not triggered: all 360 official trials have finite scores, and the unseal already ran once.
   - **src/train.py (frozen):** a coach rollback aliases the optimiser snapshot, so a *second* rollback to the same epoch would restore stale Adam moments. Not triggered: A3 made only 2 rollbacks, in different trials (run3 trial4 and trial8).
