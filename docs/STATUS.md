@@ -87,6 +87,14 @@ Phase 3 work is on branch **`phase3-llm-tuner`** (branched from `phase1-2-conven
 - None. (Push access was granted on 2026-11-29 and the branch is pushed.)
 
 ## Log (newest first)
+- **2026-11-30 (12:00)**: Cloud code review (ultrareview) of the Phase 3 code. **No finding changes a reported number.**
+  - **unseal_and_evaluate:** `select_trial` can return None, which would crash on a run with no finite score. Not triggered: all 360 official trials have finite scores, and the unseal already ran once.
+  - **src/train.py (frozen):** a coach rollback aliases the optimiser snapshot, so a *second* rollback to the same epoch would restore stale Adam moments. Not triggered: A3 made only 2 rollbacks, in different trials (run3 trial4 and trial8).
+  - **Budget:** the shared cap can race between the 3 parallel processes, and the Colab launcher copies cost logs only from the pinned commits. No effect at $2.78 of $15. It's the known $0.035 undercount in headline.csv.
+  - **Fixed in the notebook:**
+    - The §12 headline wording now follows the sign of the difference and the optimism-gap values, so it's no longer fixed text. The output is unchanged for our results.
+    - §10 now shows cost per arm (A2 66 calls, $1.06).
+  - **Not fixed:** refactor nits (three copies of the selection rule; duplicated coach and TPE helpers) live in frozen code or the one-shot script, so they were left alone and are a limitation only.
 - **2026-11-30 (09:30)**: Official LLM runs complete, audit unsealed **once**, notebook re-run.
   - **Runs:** A2, A5 and A3 × 6 runs × 12/12 trials on a Colab L4 (Anthropic API, `claude-sonnet-4-6`). The queue started 2026-11-29 22:17 AEDT and finished about 02:21. All 30 runs (C1, C2, A2, A5, A3) are complete.
   - **Unseal:** launcher §8 at about 07:59 AEDT, by Aarav. docs/07 is ticked.
