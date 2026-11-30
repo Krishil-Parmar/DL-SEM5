@@ -101,7 +101,7 @@ Phase 3 work is on branch **`phase3-llm-tuner`** (branched from `phase1-2-conven
     - official_valid (202 images, radiologist labels): A2 0.842 vs C2 0.834 (p_holm 0.31).
   - **Exploratory:** A5 0.7621 (vs C2 +0.0005), A3 0.7633 (vs A2 +0.0001), both Holm p = 1.0.
   - **Caveat:** the A2 − C2 gap is the size of the measured CUDA noise floor (0.001–0.002).
-  - **Cost:** **$2.78** of the $15 cap across all logs. The official A2 runs made 294 calls ($2.62); the rest was the A5 and A3 arms plus checks. `headline.csv` says $2.74, because Colab didn't have the local smoke-test and pilot logs (about $0.035). Notebook §10 and §12 use the full $2.78.
+  - **Cost:** **$2.78** of the $15 cap across all logs. Official runs: A2 66 calls ($1.06, about $0.18 per tuning run), A3 210 calls ($1.37), A5 18 calls ($0.20); the rest was smoke tests and the pilot. Every call used Claude Sonnet 4.6 (297 via the Anthropic API; 14 earlier pilot or smoke-test calls via Bedrock). `headline.csv` says $2.74, because Colab didn't have the local smoke-test and pilot logs (about $0.035). Notebook §10 and §12 use the full $2.78.
   - **Notebook:** runs top to bottom on the M3 (`dl-sem5-venv` kernel). The §12 headline now prints 4 decimal places, the win count and p, and the cost from all logs. "Amazon Bedrock" wording was changed to the Anthropic API (amendment 2).
 - **2026-11-29 (21:35)**: Handover to Aarav, who has Claude API access.
   - Amendment 2 / D24: the official LLM runs use the Anthropic API (`claude-sonnet-4-6`, the same model as on Bedrock), with one provider for all runs.
